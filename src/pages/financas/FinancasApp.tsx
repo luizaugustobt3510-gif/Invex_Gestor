@@ -17,6 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { AddTransactionDialog } from "@/components/financas/AddTransactionDialog";
 import { EditTransactionDialog } from "@/components/financas/EditTransactionDialog";
+import { DeleteTransactionDialog } from "@/components/financas/DeleteTransactionDialog";
 import { PremiumLock, FinancasPlanCard } from "@/components/financas/FinancasPremium";
 import { FinancasTips } from "@/components/financas/FinancasTips";
 import { CaixinhasCard } from "@/components/financas/CaixinhasCard";
@@ -540,6 +541,7 @@ function TransactionList({ transactions, loading, readOnly, ownerId, filter, set
 }) {
   const qc = useQueryClient();
   const [editing, setEditing] = useState<Transaction | null>(null);
+  const [deleting, setDeleting] = useState<Transaction | null>(null);
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return transactions.filter((t) => {
@@ -553,13 +555,9 @@ function TransactionList({ transactions, loading, readOnly, ownerId, filter, set
     }).sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned));
   }, [transactions, filter, search]);
 
-  const remove = async (t: Transaction) => {
+  const remove = (t: Transaction) => {
     if (readOnly) return;
-    if (!confirm(`Excluir "${t.description}"?`)) return;
-    const { error } = await supabase.from("personal_transactions").delete().eq("id", t.id);
-    if (error) return toast.error("Não foi possível excluir.");
-    toast.success("Lançamento excluído");
-    qc.invalidateQueries({ queryKey: ["pf-transactions", ownerId] });
+    setDeleting(t);
   };
 
   return (
@@ -595,6 +593,7 @@ function TransactionList({ transactions, loading, readOnly, ownerId, filter, set
       )}
       <EditTransactionDialog transaction={editing} open={!!editing} onOpenChange={(o) => !o && setEditing(null)} ownerId={ownerId}
         purposes={Array.from(new Set(transactions.filter(isCaixinha).map((t) => caixinhaPurpose(t))))} />
+      <DeleteTransactionDialog transaction={deleting} onOpenChange={(o) => !o && setDeleting(null)} ownerId={ownerId} />
     </div>
   );
 }
