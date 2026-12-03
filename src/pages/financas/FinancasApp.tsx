@@ -9,7 +9,6 @@ import {
   Trash2, Search, Clock, Repeat, Eye, X, Pencil, CalendarClock, PartyPopper, Crown, Pin, PinOff, Palette,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { ChristmasScene } from "@/components/ChristmasScene";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -32,7 +31,7 @@ import { useCategories } from "@/hooks/useFinancasCategories";
 import { useFinancasPremium } from "@/hooks/useFinancasPremium";
 import { formatBRL, formatDate, currentMonthKey, monthKey, monthLabel } from "@/lib/financas/format";
 import { findCategory, DEBT_SUBCATEGORIES } from "@/lib/financas/categories";
-import { isChristmasSeason, monthlyUsage, FINANCAS_FREE_MONTHLY_LIMIT } from "@/lib/financas/plan";
+import { monthlyUsage, FINANCAS_FREE_MONTHLY_LIMIT } from "@/lib/financas/plan";
 import { toast } from "sonner";
 import { SEXO_OPTIONS, UF_LIST, ageFrom, formatPhone, onlyDigits, validateSignupProfile } from "@/lib/financas/signupProfile";
 import { FINANCAS_LOGIN_PATH } from "@/lib/financas/routes";
@@ -79,16 +78,14 @@ export default function FinancasApp() {
   const navigate = useNavigate();
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
-  const natal = isChristmasSeason();
 
   // Tema próprio do Invex Finanças em toda a página (inclusive janelas abertas por cima)
   useEffect(() => {
     const el = document.documentElement;
     el.classList.add("financas-theme");
-    if (natal) el.classList.add("financas-natal");
     document.title = "Invex Finanças — Finanças pessoais";
-    return () => { el.classList.remove("financas-theme", "financas-natal"); };
-  }, [natal]);
+    return () => { el.classList.remove("financas-theme"); };
+  }, []);
 
   useEffect(() => {
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => {
@@ -105,10 +102,10 @@ export default function FinancasApp() {
   if (!ready || !user) {
     return <div className="grid min-h-[100dvh] place-items-center"><div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary" /></div>;
   }
-  return <Painel user={user} natal={natal} />;
+  return <Painel user={user} />;
 }
 
-function Painel({ user, natal }: { user: User; natal: boolean }) {
+function Painel({ user }: { user: User }) {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { premium, sub, refresh } = useFinancasPremium();
@@ -190,7 +187,6 @@ function Painel({ user, natal }: { user: User; natal: boolean }) {
 
   return (
     <div className="min-h-[100dvh] bg-background">
-      {natal && <ChristmasScene fixed />}
       <div className="mx-auto w-full max-w-3xl px-4 pb-32 pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-6">
         <header className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-3">
@@ -199,7 +195,7 @@ function Painel({ user, natal }: { user: User; natal: boolean }) {
             </div>
             <div className="min-w-0">
               <p className="flex items-center gap-1.5 text-sm font-semibold">
-                Invex Finanças {natal && <span aria-hidden>🎄</span>}
+                Invex Finanças
                 {premium && <span className="inline-flex items-center gap-0.5 rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-bold text-accent-foreground"><Crown className="h-3 w-3" />Premium</span>}
               </p>
               <p className="truncate text-xs text-muted-foreground">Olá, {nome}</p>
