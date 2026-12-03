@@ -2243,6 +2243,85 @@ export type Database = {
         }
         Relationships: []
       }
+      fitness_diet_items: {
+        Row: {
+          alimento: string
+          calorias: number
+          carboidratos: number
+          created_at: string
+          fibras: number
+          gorduras: number
+          id: string
+          meal_id: string
+          proteinas: number
+          quantidade_g: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          alimento: string
+          calorias?: number
+          carboidratos?: number
+          created_at?: string
+          fibras?: number
+          gorduras?: number
+          id?: string
+          meal_id: string
+          proteinas?: number
+          quantidade_g?: number
+          user_id: string
+        }
+        Update: {
+          alimento?: string
+          calorias?: number
+          carboidratos?: number
+          created_at?: string
+          fibras?: number
+          gorduras?: number
+          id?: string
+          meal_id?: string
+          proteinas?: number
+          quantidade_g?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fitness_diet_items_meal_id_fkey"
+            columns: ["meal_id"]
+            isOneToOne: false
+            referencedRelation: "fitness_diet_meals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fitness_diet_meals: {
+        Row: {
+          created_at: string
+          horario: string
+          id: string
+          nome: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          horario: string
+          id?: string
+          nome: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          horario?: string
+          id?: string
+          nome?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       fitness_emagrecimento_logs: {
         Row: {
           calorias: number
@@ -2311,6 +2390,7 @@ export type Database = {
           calorias: number
           carboidratos: number
           created_at: string
+          diet_meal_id: string | null
           fibras: number
           gorduras: number
           id: string
@@ -2326,6 +2406,7 @@ export type Database = {
           calorias?: number
           carboidratos?: number
           created_at?: string
+          diet_meal_id?: string | null
           fibras?: number
           gorduras?: number
           id?: string
@@ -2340,6 +2421,7 @@ export type Database = {
           calorias?: number
           carboidratos?: number
           created_at?: string
+          diet_meal_id?: string | null
           fibras?: number
           gorduras?: number
           id?: string
@@ -2349,7 +2431,15 @@ export type Database = {
           refeicao?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "fitness_meal_logs_diet_meal_id_fkey"
+            columns: ["diet_meal_id"]
+            isOneToOne: false
+            referencedRelation: "fitness_diet_meals"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       fitness_measurements: {
         Row: {
