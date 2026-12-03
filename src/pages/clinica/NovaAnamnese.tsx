@@ -1,3 +1,4 @@
+import { openStorageFile } from '@/lib/storageDownload';
 import { useEffect, useMemo, useState, useRef } from 'react';
 import { useNavigate, useParams, useSearchParams, Link } from 'react-router-dom';
 import { MainLayout } from '@/components/MainLayout';
@@ -14,7 +15,7 @@ import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
-import { downloadPdfFromUrl, buildPatientPdfFilename } from '@/lib/pdfDownload';
+import { buildPatientPdfFilename } from '@/lib/pdfDownload';
 import {
   ArrowLeft, FileText, Loader2, Check, ChevronRight, ChevronLeft,
   User, ClipboardList, Pencil, CheckCircle2, ChevronsUpDown, History, SkipForward,
@@ -543,8 +544,8 @@ export default function NovaAnamnese() {
       toast.success(download
         ? (editId ? 'Anamnese atualizada e PDF regerado' : 'Anamnese finalizada com sucesso')
         : 'Anamnese salva. Você pode editá-la depois pela ficha do paciente.');
-      const pdfUrl = (data as any)?.pdf_url;
-      if (download && pdfUrl) await downloadPdfFromUrl(pdfUrl, buildPatientPdfFilename(selectedPatient?.nome));
+      const pdfPath = (data as any)?.pdf_path;
+      if (download && pdfPath) await openStorageFile('anamnese-pdfs', pdfPath, { filename: buildPatientPdfFilename(selectedPatient?.nome), download: true });
       navigate(`/clinica/pacientes/${patientId}`);
     } catch (e: any) {
       toast.error(e.message || 'Erro ao salvar anamnese');

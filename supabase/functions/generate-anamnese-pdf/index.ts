@@ -638,15 +638,12 @@ Deno.serve(async (req) => {
 
     await supabase.from("anamneses").update({ pdf_path: filePath }).eq("id", anamnese.id);
 
-    const { data: signed } = await supabase.storage
-      .from("anamnese-pdfs")
-      .createSignedUrl(filePath, 3600);
-
     return json({
       ok: true,
       anamnese_id: anamnese.id,
       number: anamneseNumber,
-      pdf_url: signed?.signedUrl || "",
+      // No shareable link: the app downloads the file with the user's own session.
+      pdf_path: filePath,
       pdf_size_kb: Math.round(pdfBuffer.length / 1024),
     }, 200);
   } catch (err) {

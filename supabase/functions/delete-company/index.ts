@@ -133,7 +133,7 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ error: `Erro ao deletar empresa: ${companyError.message}` }), { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
 
-    console.log(`Company "${company.name}" (${company_id}) deleted by ${user.email}`);
+    console.log(`Company ${company_id} deleted by user ${user.id}`);
 
     return new Response(JSON.stringify({
       success: true,

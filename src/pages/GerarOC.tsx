@@ -1,3 +1,4 @@
+import { openStorageFile } from '@/lib/storageDownload';
 import { useState, useEffect, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { MainLayout } from '@/components/MainLayout';
@@ -16,7 +17,6 @@ import { useInventoryData } from '@/hooks/useInventoryData';
 import { useCurvaABCData } from '@/hooks/useCurvaABCData';
 import { useAuth } from '@/contexts/AuthContext';
 import { FileText, Plus, Trash2, Download, Search, Sparkles } from 'lucide-react';
-import { openUrlSafely } from '@/lib/pdfDownload';
 
 interface OCItem {
   codigo: string;
@@ -214,7 +214,7 @@ const GerarOC = () => {
       const result = await response.json();
       if (result.ok) {
         toast({ title: 'Sucesso!', description: result.msg || 'Ordem de compra gerada.' });
-        if (result.pdf_url) openUrlSafely(result.pdf_url);
+        if (result.pdf_path) void openStorageFile('oc-pdfs', result.pdf_path);
         setFormData({ setor: '', fornecedor: '', cond_pagto: '', obs: '' });
         setItens([]);
       } else {

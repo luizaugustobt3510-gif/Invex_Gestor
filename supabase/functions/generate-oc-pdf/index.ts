@@ -308,13 +308,6 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Get signed URL (valid for 1 hour)
-    const { data: signedUrlData } = await supabase.storage
-      .from("oc-pdfs")
-      .createSignedUrl(filePath, 3600);
-
-    const pdfUrl = signedUrlData?.signedUrl || "";
-
     // Update purchase order with pdf_url (store the path, not the signed URL)
     await supabase
       .from("purchase_orders")
@@ -327,7 +320,8 @@ Deno.serve(async (req) => {
         msg: "Ordem de compra gerada com sucesso!",
         order_id: order.id,
         oc_number: ocNumber,
-        pdf_url: pdfUrl,
+        // No shareable link: the app downloads the file with the user's own session.
+        pdf_path: filePath,
       }),
       {
         status: 200,

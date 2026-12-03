@@ -260,6 +260,13 @@
       "when": 1796316597462,
       "tag": "0036_fitness_diet_plan",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796320427928,
+      "tag": "0037_security_findings_hardening",
+      "breakpoints": true
     }
   ]
 }

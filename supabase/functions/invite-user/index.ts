@@ -59,6 +59,10 @@ Deno.serve(async (req) => {
     }
 
     if (!email || !nome) return json({ error: "Informe nome e e-mail." }, 400);
+    if (email.length > 254 || !/^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]+$/.test(email)) {
+      return json({ error: "E-mail inválido." }, 400);
+    }
+    if (nome.length > 120) return json({ error: "Nome muito longo." }, 400);
 
     const companyId = callerRole.role === "super_admin"
       ? (requestedCompanyId || callerRole.company_id)

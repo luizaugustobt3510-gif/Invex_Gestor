@@ -1,3 +1,4 @@
+import { openStorageFile } from '@/lib/storageDownload';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -47,9 +48,8 @@ export default function Lotes() {
   }), [orders, q, entryById, matById]);
 
   const verFoto = async (path: string) => {
-    const { data, error } = await supabase.storage.from('producao-fotos').createSignedUrl(path, 300);
-    if (error || !data) { toast.error('Não foi possível abrir a foto'); return; }
-    window.open(data.signedUrl, '_blank');
+    const ok = await openStorageFile('producao-fotos', path);
+    if (!ok) toast.error('Não foi possível abrir a foto');
   };
 
   const traceOrders = trace ? orders.filter((o) => o.entry_id === trace.id) : [];

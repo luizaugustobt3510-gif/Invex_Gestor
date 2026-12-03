@@ -3701,6 +3701,25 @@ export type Database = {
         }
         Relationships: []
       }
+      payroll_access: {
+        Row: {
+          created_at: string
+          granted_by: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          granted_by?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          granted_by?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       payroll_config: {
         Row: {
           company_id: string
@@ -4085,19 +4104,41 @@ export type Database = {
         }
         Relationships: []
       }
+      personal_email_pending: {
+        Row: {
+          email: string
+          since: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          email: string
+          since?: string
+          user_id: string
+        }
+        Update: {
+          email?: string
+          since?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       personal_email_verifications: {
         Row: {
+          email: string | null
           method: string
           user_id: string
           verified_at: string
         }
         ComputedFields: never
         Insert: {
+          email?: string | null
           method: string
           user_id: string
           verified_at?: string
         }
         Update: {
+          email?: string | null
           method?: string
           user_id?: string
           verified_at?: string
@@ -6413,6 +6454,7 @@ export type Database = {
         Returns: undefined
       }
       apply_sale_stock: { Args: { _sale_id: string }; Returns: undefined }
+      caller_can_inspect_user: { Args: { _user_id: string }; Returns: boolean }
       can_write_producao: {
         Args: { _company: string; _uid: string }
         Returns: boolean
@@ -6472,6 +6514,7 @@ export type Database = {
         Args: { _company_id: string; _user_id: string }
         Returns: boolean
       }
+      has_payroll_access: { Args: Record<PropertyKey, never>; Returns: boolean }
       has_product_subscription: {
         Args: { _product: string; _uid: string }
         Returns: boolean
@@ -6521,6 +6564,10 @@ export type Database = {
       }
       personal_tx_month: {
         Args: { _competencia: string; _date: string }
+        Returns: string
+      }
+      personal_verified_email: {
+        Args: Record<PropertyKey, never>
         Returns: string
       }
       register_product_lot: {

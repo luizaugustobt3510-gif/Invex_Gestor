@@ -1,3 +1,4 @@
+import { openStorageFile } from '@/lib/storageDownload';
 import { useEffect, useState } from 'react';
 import { MainLayout } from '@/components/MainLayout';
 import { Card, CardContent } from '@/components/ui/card';
@@ -15,7 +16,6 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { hardDeleteById } from '@/lib/hardDelete';
 import { HeartPulse, Plus, Download, Search, Pencil, Trash2, RefreshCw, History } from 'lucide-react';
-import { openUrlSafely } from '@/lib/pdfDownload';
 
 interface ASO {
   id: string;
@@ -188,8 +188,7 @@ const ASOControl = () => {
   };
 
   const handleDownload = async (url: string) => {
-    const { data } = await supabase.storage.from('atestados').createSignedUrl(url, 300);
-    if (data?.signedUrl) openUrlSafely(data.signedUrl);
+    await openStorageFile('atestados', url);
   };
 
   const formatDate = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('pt-BR');

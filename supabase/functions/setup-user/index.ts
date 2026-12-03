@@ -202,10 +202,17 @@ Deno.serve(async (req) => {
       if (callerRole.role === "admin_empresa") {
         const { data: targetRole } = await supabase
           .from("user_roles")
-          .select("company_id")
-          .eq("user_id", user_id)
-          .single();
-        if (!targetRole || targetRole.company_id !== callerRole.company_id) {
+          .select("company_id, role")
+          .eq("user_id", user_id);
+        const targetRoles = targetRole ?? [];
+        // A company admin can never edit a Super Admin account, even one linked to the same company.
+        if (targetRoles.some((r) => r.role === "super_admin")) {
+          return new Response(
+            JSON.stringify({ error: "Sem permissão para editar esta conta." }),
+            { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+        if (targetRoles.length === 0 || targetRoles.some((r) => r.company_id !== callerRole.company_id)) {
           return new Response(
             JSON.stringify({ error: "Sem permissão para editar usuário de outra empresa." }),
             { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }

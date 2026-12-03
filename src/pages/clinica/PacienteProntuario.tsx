@@ -1,3 +1,4 @@
+import { openStorageFile } from '@/lib/storageDownload';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { MainLayout } from '@/components/MainLayout';
@@ -16,7 +17,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useModuleAccess } from '@/hooks/useModuleAccess';
 import { toast } from 'sonner';
-import { downloadPdfFromUrl, buildPatientPdfFilename, openUrlSafely } from '@/lib/pdfDownload';
+import { buildPatientPdfFilename } from '@/lib/pdfDownload';
 import { Link as RouterLink } from 'react-router-dom';
 
 interface Patient {
@@ -218,9 +219,8 @@ export default function PacienteProntuario() {
   };
 
   const download = async (a: Attachment) => {
-    const { data, error } = await supabase.storage.from('prontuario-anexos').createSignedUrl(a.file_path, 60);
-    if (error || !data) { toast.error('Erro ao gerar link'); return; }
-    openUrlSafely(data.signedUrl);
+    const ok = await openStorageFile('prontuario-anexos', a.file_path);
+    if (!ok) toast.error('Erro ao abrir o anexo');
   };
 
   const deleteAttachment = async (a: Attachment) => {
@@ -410,9 +410,8 @@ export default function PacienteProntuario() {
                           <div className="flex flex-wrap items-center gap-2">
                             {a.pdf_path && (
                               <Button size="sm" variant="outline" onClick={async () => {
-                                const { data } = await supabase.storage.from('anamnese-pdfs').createSignedUrl(a.pdf_path!, 3600);
-                                if (data?.signedUrl) await downloadPdfFromUrl(data.signedUrl, buildPatientPdfFilename(patient?.nome));
-                                else toast.error('Não foi possível abrir o PDF');
+                                const ok = await openStorageFile('anamnese-pdfs', a.pdf_path!, { filename: buildPatientPdfFilename(patient?.nome), download: true });
+                                if (!ok) toast.error('Não foi possível abrir o PDF');
                               }}>
                                 <Download className="w-3.5 h-3.5 mr-1" /> PDF
                               </Button>

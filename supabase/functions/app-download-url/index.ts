@@ -32,7 +32,7 @@ Deno.serve(async (req) => {
     }
 
     const name = d.file_path.split('/').pop() || 'app.apk';
-    const { data: s, error: sErr } = await admin.storage.from(BUCKET).createSignedUrl(d.file_path, 600, { download: name });
+    const { data: s, error: sErr } = await admin.storage.from(BUCKET).createSignedUrl(d.file_path, 60, { download: name });
     if (sErr || !s) return json({ error: 'Falha ao gerar link' }, 500);
     return json({ url: s.signedUrl });
   } catch (_e) {

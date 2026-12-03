@@ -84,7 +84,7 @@ Deno.serve(async (req) => {
       await adminClient.from('sectors').delete().neq('id', '00000000-0000-0000-0000-000000000000');
     }
 
-    console.log(`System reset executed by user ${user.id} (${user.email}) for company: ${targetCompanyId || 'ALL'}`);
+    console.log(`System reset executed by user ${user.id} for company: ${targetCompanyId || 'ALL'}`);
 
     return new Response(JSON.stringify({ 
       success: true, 

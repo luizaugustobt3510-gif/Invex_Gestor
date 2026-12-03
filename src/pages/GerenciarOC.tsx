@@ -1,3 +1,4 @@
+import { openStorageFile } from '@/lib/storageDownload';
 import { useState, useEffect } from 'react';
 import { MainLayout } from '@/components/MainLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -8,7 +9,6 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { FileText, RefreshCw, Download, PackageCheck, XCircle, Trash2, Eye } from 'lucide-react';
-import { openUrlSafely } from '@/lib/pdfDownload';
 
 interface PurchaseOrder {
   id: string;
@@ -90,11 +90,8 @@ const GerenciarOC = () => {
       return;
     }
     try {
-      const { data, error } = await supabase.storage
-        .from('oc-pdfs')
-        .createSignedUrl(order.pdf_url, 3600);
-      if (error || !data?.signedUrl) throw error;
-      openUrlSafely(data.signedUrl);
+      const ok = await openStorageFile('oc-pdfs', order.pdf_url);
+      if (!ok) throw new Error('download');
     } catch {
       toast({ title: 'Erro', description: 'Erro ao gerar link do PDF.', variant: 'destructive' });
     }

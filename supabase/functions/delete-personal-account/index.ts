@@ -19,7 +19,7 @@ const BY_USER_ID = [
   'fitness_emagrecimento_logs', 'fitness_meal_logs', 'fitness_measurements', 'fitness_user_achievements',
   'fitness_friends', 'fitness_profiles', 'fitness_premium_grants',
   'personal_transactions', 'personal_budgets', 'personal_categories', 'personal_people',
-  'personal_app_usage', 'personal_email_verifications', 'financas_premium_grants',
+  'personal_app_usage', 'personal_email_verifications', 'personal_email_pending', 'financas_premium_grants',
   'subscriptions', 'support_tickets', 'user_update_views',
 ];
 
