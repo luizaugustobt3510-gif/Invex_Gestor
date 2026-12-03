@@ -24,6 +24,14 @@ export function addMonthsISO(iso: string, months: number): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
+/** Avança um mês de competência ("YYYY-MM") em N meses. Sem competência, continua sem. */
+export function addMonthsToCompetencia(competencia: string | null | undefined, months: number): string | null {
+  if (!competencia) return null;
+  const [y, m] = competencia.split("-").map(Number);
+  const d = new Date(y, m - 1 + months, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
+
 /** Separa o propósito da caixinha do nome da pessoa/descrição do lançamento. */
 export const CAIXINHA_LABEL_SEP = " — ";
 
@@ -83,13 +91,18 @@ export function nextDescription(opts: { toCaixinha: boolean; purpose: string; la
 /** Nome atual de um lançamento qualquer (sem o prefixo da caixinha). */
 export const currentLabel = (t: TxLike) => (isCaixinha(t) ? parseCaixinha(t.description).label : t.description);
 
-/** Gera 1 lançamento por mês. Só o primeiro pode nascer pago; os seguintes ficam pendentes. */
-export function buildMonthlySeries<T extends object>(base: T, opts: {
+/**
+ * Gera 1 lançamento por mês. Só o primeiro pode nascer pago; os seguintes ficam pendentes.
+ * O mês de competência, quando informado, anda junto com cada parcela — senão todas
+ * cairiam no mesmo mês e sumiriam dos meses seguintes.
+ */
+export function buildMonthlySeries<T extends { competencia?: string | null }>(base: T, opts: {
   amount: number; date: string; months: number; seriesId: string; firstPaid: boolean;
 }) {
   const months = clampMonths(opts.months);
   return Array.from({ length: months }, (_, i) => ({
     ...base,
+    competencia: addMonthsToCompetencia(base.competencia, i),
     amount: opts.amount,
     date: addMonthsISO(opts.date, i),
     series_id: opts.seriesId,

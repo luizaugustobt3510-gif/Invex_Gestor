@@ -16,6 +16,16 @@ describe('Receita recorrente e caixinha', () => {
     const rows = buildMonthlySeries(base, { amount: 100, date: '2026-11-10', months: 3, seriesId: 's', firstPaid: true });
     assert.deepEqual(rows.map((r) => r.status), ['pago', 'pendente', 'pendente']);
   });
+  it('recorrente com mês de competência: cada parcela cai no mês seguinte, não todas no mesmo', () => {
+    const rows = buildMonthlySeries({ ...base, type: 'despesa' as const, description: 'DAS', competencia: '2026-11' },
+      { amount: 82.05, date: '2026-12-21', months: 3, seriesId: 's', firstPaid: false });
+    assert.deepEqual(rows.map((r) => r.competencia), ['2026-11', '2026-12', '2027-01']);
+    assert.deepEqual(rows.map((r) => r.date), ['2026-12-21', '2027-01-21', '2027-02-21']);
+  });
+  it('recorrente sem mês de competência continua sem', () => {
+    const rows = buildMonthlySeries(base, { amount: 10, date: '2026-12-21', months: 2, seriesId: 's', firstPaid: false });
+    assert.deepEqual(rows.map((r) => r.competencia), [null, null]);
+  });
   it('limita entre 2 e 60 meses', () => {
     assert.equal(clampMonths('1'), 2);
     assert.equal(clampMonths('99'), 60);

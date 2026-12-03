@@ -17,7 +17,7 @@ import {
   EXPENSE_CATEGORIES, INCOME_CATEGORY, findCategory, PERSON_CATEGORY_KEYS,
 } from "@/lib/financas/categories";
 import { addMonthsISO, fetchTransactions } from "@/lib/financas/transactions";
-import { buildMonthlySeries, caixinhaDescription, clampMonths } from "@/lib/financas/caixinha";
+import { addMonthsToCompetencia, buildMonthlySeries, caixinhaDescription, clampMonths } from "@/lib/financas/caixinha";
 import { formatBRL } from "@/lib/financas/format";
 import { FINANCAS_FREE_MONTHLY_LIMIT, FREE_BUCKET_LABEL, freeLimitBlock, freeLimitMessage, limitErrorMessage, monthlyUsage, txBucket } from "@/lib/financas/plan";
 import { FIN_SHEET_CLASS, FIN_SHEET_FOOTER_CLASS } from "@/components/financas/sheet";
@@ -156,6 +156,7 @@ export function AddTransactionDialog({ userId, canUsePeople = false, premium = f
       return Array.from({ length: total }, (_, i) => ({
         ...common,
         description: `${baseDescription} (${i + 1}/${total})`,
+        competencia: addMonthsToCompetencia(common.competencia, i),
         amount: perInstallment,
         date: addMonthsISO(date, i),
         series_id: baseId,
