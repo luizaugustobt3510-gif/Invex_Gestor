@@ -5,6 +5,7 @@ import { PublicPageLayout } from './PublicPolicies';
 import { FREE_LIMITS } from '@/lib/rotinaPlan';
 import { formatBRL, ROTINA_MONTHLY_CENTS, ROTINA_ANNUAL_CENTS } from '@/lib/publicCommerce';
 import { FINANCAS_MONTHLY_CENTS, FINANCAS_ANNUAL_CENTS, FINANCAS_FREE_FEATURES, FINANCAS_PREMIUM_FEATURES, FINANCAS_TRIAL_DAYS } from '@/lib/financas/plan';
+import { FINANCAS_LOGIN_PATH } from '@/lib/financas/routes';
 
 export default function PublicPricing() {
   const plans = [
@@ -36,7 +37,7 @@ export default function PublicPricing() {
           <h3 className="text-lg font-semibold">{plan.name}</h3>
           <p className="mt-5 text-3xl font-semibold">{plan.price}</p><p className="mt-1 text-sm text-muted-foreground">{plan.period}</p>
           <ul className="my-6 flex-1 space-y-3 text-sm">{plan.features.map(feature => <li className="flex gap-2" key={feature}><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span>{feature}</span></li>)}</ul>
-          <Button asChild variant={plan.name === 'Gratuito' ? 'outline' : 'default'} className="h-11"><Link to="/financeiro/pessoal/entrar">{plan.action}</Link></Button>
+          <Button asChild variant={plan.name === 'Gratuito' ? 'outline' : 'default'} className="h-11"><Link to={FINANCAS_LOGIN_PATH}>{plan.action}</Link></Button>
         </section>)}
       </div>
       <section className="mt-9 max-w-3xl space-y-3 text-sm leading-6 text-muted-foreground">

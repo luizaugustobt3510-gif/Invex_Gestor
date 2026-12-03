@@ -13,8 +13,7 @@ import { PublicCommerceFooter } from '@/components/PublicCommerceFooter';
 import { isChristmasSeason } from '@/lib/financas/plan';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { SEXO_OPTIONS, UF_LIST, ageFrom, formatPhone, onlyDigits, validateSignupProfile } from '@/lib/financas/signupProfile';
-
-const APP = '/financeiro/pessoal';
+import { FINANCAS_APP_PATH as APP, FINANCAS_LOGIN_PATH } from '@/lib/financas/routes';
 
 const FinancasLogin = () => {
   const [mode, setMode] = useState<'entrar' | 'criar'>('entrar');
@@ -66,7 +65,7 @@ const FinancasLogin = () => {
   };
 
   const google = async () => {
-    const r = await lovable.auth.signInWithOAuth('google', { redirect_uri: `${window.location.origin}${APP}/entrar` });
+    const r = await lovable.auth.signInWithOAuth('google', { redirect_uri: `${window.location.origin}${FINANCAS_LOGIN_PATH}` });
     if (r.error) { toast.error('Falha ao entrar com Google.'); return; }
     if (r.redirected) return;
     navigate(APP);

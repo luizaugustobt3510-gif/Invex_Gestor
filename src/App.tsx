@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import Institucional from "./pages/Institucional";
 import PublicPolicies from "./pages/PublicPolicies";
 import PublicPricing from "./pages/PublicPricing";
@@ -137,11 +137,22 @@ import RotinaLogin from "./pages/rotina/RotinaLogin";
 import RotinaApp from "./pages/rotina/RotinaApp";
 import FinancasLogin from "./pages/financas/FinancasLogin";
 import FinancasApp from "./pages/financas/FinancasApp";
+import {
+  FINANCAS_APP_PATH,
+  FINANCAS_LOGIN_PATH,
+  FINANCAS_LEGACY_APP_PATH,
+  FINANCAS_LEGACY_LOGIN_PATH,
+} from "./lib/financas/routes";
 import { ChangelogModal } from "./components/ChangelogModal";
 import Assinaturas from "./pages/Assinaturas";
 import Dispensacao from "./pages/Dispensacao";
 import Faturamento from "./pages/Faturamento";
 const queryClient = new QueryClient();
+
+function LegacyFinancasRedirect({ to }: { to: string }) {
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: to, search, hash }} replace />;
+}
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -334,8 +345,12 @@ const App = () => (
             <Route path="/gestao-contas-apps" element={<RoleProtectedRoute allowedRoles={['superadm']}><ContasApps /></RoleProtectedRoute>} />
             <Route path="/rotina/entrar" element={<RotinaLogin />} />
             <Route path="/rotina" element={<RotinaApp />} />
-            <Route path="/financeiro/pessoal/entrar" element={<FinancasLogin />} />
-            <Route path="/financeiro/pessoal" element={<FinancasApp />} />
+
+            {/* === INVEX FINANÇAS — produto pessoal independente do Financeiro empresarial === */}
+            <Route path={FINANCAS_LOGIN_PATH} element={<FinancasLogin />} />
+            <Route path={FINANCAS_APP_PATH} element={<FinancasApp />} />
+            <Route path={FINANCAS_LEGACY_LOGIN_PATH} element={<LegacyFinancasRedirect to={FINANCAS_LOGIN_PATH} />} />
+            <Route path={FINANCAS_LEGACY_APP_PATH} element={<LegacyFinancasRedirect to={FINANCAS_APP_PATH} />} />
             <Route path="/gestao-suporte" element={<RoleProtectedRoute allowedRoles={['superadm']}><GestaoSuporte /></RoleProtectedRoute>} />
             <Route path="/gestao-changelog" element={<RoleProtectedRoute allowedRoles={['superadm']}><GestaoChangelog /></RoleProtectedRoute>} />
 

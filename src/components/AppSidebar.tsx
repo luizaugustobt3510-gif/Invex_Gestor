@@ -789,21 +789,6 @@ const financeiroGroups: MenuGroup[] = [
       },
     ],
   },
-  {
-    label: "Pessoal",
-    icon: <Wallet className="w-4 h-4" />,
-    allowedRoles: ["admin", "financeiro"],
-    moduleKey: "financeiro",
-    items: [
-      {
-        path: "/financeiro/pessoal",
-        label: "Invex Finanças (pessoal)",
-        icon: <Wallet className="w-4 h-4" />,
-        allowedRoles: ["admin", "financeiro"],
-        submoduleKey: "financeiro.dashboard",
-      },
-    ],
-  },
 ];
 
 // ─── GESTÃO DE PESSOAS (RH) ───

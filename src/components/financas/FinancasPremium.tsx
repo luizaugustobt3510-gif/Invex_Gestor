@@ -12,6 +12,7 @@ import {
 } from '@/lib/financas/plan';
 import { formatBRL } from '@/lib/publicCommerce';
 import type { FinancasSub } from '@/hooks/useFinancasPremium';
+import { FINANCAS_APP_PATH } from '@/lib/financas/routes';
 
 /** Cartão que aparece no lugar de um recurso Premium para quem está no Gratuito. */
 export function PremiumLock({ feature, onSeePlans, children }: { feature: string; onSeePlans: () => void; children?: ReactNode }) {
@@ -47,7 +48,7 @@ export function FinancasPlanCard({ premium, sub, refresh }: { premium: boolean; 
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error();
-      await openPremiumCheckout({ priceId, userId: user.id, email: user.email || undefined, successPath: '/financeiro/pessoal' });
+      await openPremiumCheckout({ priceId, userId: user.id, email: user.email || undefined, successPath: FINANCAS_APP_PATH });
     } catch { toast.error('Não foi possível abrir o pagamento.'); }
     setBusy(null);
   };

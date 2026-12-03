@@ -36,13 +36,13 @@
 - [x] Premium x Gratuito (treino inteligente, evolução, alimentação, emagrecimento limitado, medalhas)
 - [x] Assinatura no app (R$ 25,90/mês, R$ 259/ano, 3 dias grátis) e Premium manual pelo Super Admin
 
-## Invex Finanças (finanças pessoais em /financeiro/pessoal)
+## Invex Finanças (produto pessoal independente em /financas)
 - [x] Tabelas personal_* com acesso só do dono (+ leitura de quem recebeu compartilhamento)
 - [x] Premium (R$ 25,90/mês ou R$ 259/ano, 3 dias grátis) com assinatura e liberação manual pelo Super Admin
 - [x] Login próprio "Invex Finanças" (e-mail e Google), tema natalino só em dezembro
 - [x] Painel: lançamentos, marcar pago, parcelado/recorrente, teto por categoria, categorias
 - [x] Premium: projeção 6 meses, calendário com mapa de calor, pessoas, compartilhar e DRE pessoal
-- [x] Rota e link no menu lateral do Financeiro; preços públicos
+- [x] Rota própria fora do Financeiro empresarial, sem link no menu do Gestor; endereços antigos redirecionam e preços continuam públicos
 
 ## Invex Finanças — melhorias (nov/2026)
 - [x] Adicionar/editar categorias e subcategorias (padrões visíveis e editáveis)

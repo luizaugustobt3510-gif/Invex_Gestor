@@ -34,6 +34,7 @@ import { findCategory, DEBT_SUBCATEGORIES } from "@/lib/financas/categories";
 import { isChristmasSeason, monthlyUsage, FINANCAS_FREE_MONTHLY_LIMIT } from "@/lib/financas/plan";
 import { toast } from "sonner";
 import { SEXO_OPTIONS, UF_LIST, ageFrom, formatPhone, onlyDigits, validateSignupProfile } from "@/lib/financas/signupProfile";
+import { FINANCAS_LOGIN_PATH } from "@/lib/financas/routes";
 
 const capMonth = (m: string) => { const l = monthLabel(m); return l.charAt(0).toUpperCase() + l.slice(1); };
 
@@ -91,10 +92,10 @@ export default function FinancasApp() {
   useEffect(() => {
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => {
       setUser(s?.user ?? null);
-      if (!s) navigate("/financeiro/pessoal/entrar", { replace: true });
+      if (!s) navigate(FINANCAS_LOGIN_PATH, { replace: true });
     });
     supabase.auth.getSession().then(({ data }) => {
-      if (!data.session) { navigate("/financeiro/pessoal/entrar", { replace: true }); return; }
+      if (!data.session) { navigate(FINANCAS_LOGIN_PATH, { replace: true }); return; }
       setUser(data.session.user); setReady(true);
     });
     return () => sub.subscription.unsubscribe();
@@ -183,7 +184,7 @@ function Painel({ user, natal }: { user: User; natal: boolean }) {
   const handleSignOut = async () => {
     await supabase.auth.signOut();
     qc.removeQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("pf-") });
-    navigate("/financeiro/pessoal/entrar", { replace: true });
+    navigate(FINANCAS_LOGIN_PATH, { replace: true });
   };
 
   return (

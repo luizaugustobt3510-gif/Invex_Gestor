@@ -6,12 +6,13 @@ import { PublicCommerceFooter } from '@/components/PublicCommerceFooter';
 import { AppDownload, PRODUTOS, downloadApp, formatSize } from '@/lib/appDownloads';
 import { toast } from 'sonner';
 import logo from '@/assets/invex-logo.png';
+import { FINANCAS_LOGIN_PATH } from '@/lib/financas/routes';
 
 const PRODUCTS = [
   { key: 'gestor', icon: Boxes, name: 'Invex Gestor', tag: 'Para empresas', desc: 'Estoque, financeiro, pessoas e clínica em um só lugar.', bullets: ['Módulos sob medida', 'Acesso por perfil', 'Relatórios e PDFs'], to: '/login', cta: 'Entrar no Gestor', tone: 'bg-inv-leaf' },
   { key: 'rotina', icon: CalendarCheck, name: 'Invex Rotina', tag: 'Produtividade', desc: 'Tarefas, hábitos, metas e lembretes do seu dia.', bullets: ['Grátis para começar', 'Pomodoro e rituais', 'Premium R$ 25,90/mês'], to: '/rotina/entrar', cta: 'Entrar no Rotina', tone: 'bg-inv-orange' },
   { key: 'fitness', icon: Dumbbell, name: 'Invex Fitness', tag: 'Saúde', desc: 'Treinos guiados, cargas, descanso e metas diárias.', bullets: ['Modo treino ao vivo', 'Mapa muscular', 'Premium R$ 25,90/mês'], to: '/fitness/login', cta: 'Entrar no Fitness', tone: 'bg-inv-blue' },
-  { key: 'financas', icon: Wallet, name: 'Invex Finanças', tag: 'Dinheiro pessoal', desc: 'Contas, teto de gastos, calendário e projeções.', bullets: ['Marcar pago em 1 toque', 'DRE pessoal', 'Premium R$ 25,90/mês'], to: '/financeiro/pessoal/entrar', cta: 'Entrar no Finanças', tone: 'bg-inv-teal' },
+  { key: 'financas', icon: Wallet, name: 'Invex Finanças', tag: 'Dinheiro pessoal', desc: 'Contas, teto de gastos, calendário e projeções.', bullets: ['Marcar pago em 1 toque', 'DRE pessoal', 'Premium R$ 25,90/mês'], to: FINANCAS_LOGIN_PATH, cta: 'Entrar no Finanças', tone: 'bg-inv-teal' },
 ];
 
 const Institucional = () => {
