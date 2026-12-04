@@ -9,6 +9,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useCurvaABCData } from '@/hooks/useCurvaABCData';
 import { StockUpdateDialog } from '@/components/StockUpdateDialog';
 import { AlertTriangle, RefreshCw, Wrench, ShoppingCart, TrendingUp } from 'lucide-react';
+import { compraSugeridaAtual } from '@/lib/logistica/compraSugerida';
 import { useNavigate } from 'react-router-dom';
 
 interface ABCResultLocal {
@@ -58,7 +59,7 @@ const ItensCriticos = () => {
     if (abcResultsRaw.length === 0) return [];
     return inventoryData.filter(item => {
       const abc = abcMap.get(item.material.toUpperCase().trim());
-      if (!abc || abc.compraSugerida <= 0) return false;
+      if (compraSugeridaAtual(abc, item.quantidade) <= 0) return false;
       // Excluir os que já estão nos críticos para não duplicar
       return item.status !== 'Zerado' && item.status !== 'Abaixo do Mínimo';
     });
@@ -69,13 +70,8 @@ const ItensCriticos = () => {
   const abaixo = criticalItems.filter(i => i.status === 'Abaixo do Mínimo').length;
   const totalCompraSugerida = useMemo(() => {
     let total = 0;
-    criticalItems.forEach(item => {
-      const abc = abcMap.get(item.material.toUpperCase().trim());
-      if (abc) total += abc.compraSugerida;
-    });
-    abcReplenishItems.forEach(item => {
-      const abc = abcMap.get(item.material.toUpperCase().trim());
-      if (abc) total += abc.compraSugerida;
+    [...criticalItems, ...abcReplenishItems].forEach(item => {
+      total += compraSugeridaAtual(abcMap.get(item.material.toUpperCase().trim()), item.quantidade);
     });
     return total;
   }, [criticalItems, abcReplenishItems, abcMap]);
@@ -92,6 +88,7 @@ const ItensCriticos = () => {
 
   const renderRow = (item: InventoryItem, isCritical: boolean) => {
     const abc = abcMap.get(item.material.toUpperCase().trim());
+    const compraSugerida = compraSugeridaAtual(abc, item.quantidade);
     return (
       <TableRow key={item.id}>
         <TableCell className="font-mono text-xs">{item.codigo}</TableCell>
@@ -114,8 +111,8 @@ const ItensCriticos = () => {
           {abc ? <span className="text-xs">{abc.consumoMensal.toLocaleString('pt-BR')}</span> : <span className="text-muted-foreground text-xs">—</span>}
         </TableCell>
         <TableCell className="text-right">
-          {abc && abc.compraSugerida > 0 ? (
-            <span className="font-semibold text-destructive">{abc.compraSugerida.toLocaleString('pt-BR')}</span>
+          {compraSugerida > 0 ? (
+            <span className="font-semibold text-destructive">{compraSugerida.toLocaleString('pt-BR')}</span>
           ) : (
             <span className="text-muted-foreground text-xs">—</span>
           )}

@@ -1,3 +1,4 @@
+import { compraSugeridaAtual } from '@/lib/logistica/compraSugerida';
 import { openStorageFile } from '@/lib/storageDownload';
 import { useState, useEffect, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -69,9 +70,11 @@ const GerarOC = () => {
 
   // === Aba Automática: Itens Críticos + ABC ===
   const abcMap = useMemo(() => {
-    const m = new Map<string, { compraSugerida: number; classe: string }>();
+    const m = new Map<string, { compraSugerida: number; estoqueIdeal?: number; estoqueAtual?: number; classe: string }>();
     abcResults.forEach((r: any) => m.set(String(r.material).toUpperCase().trim(), {
       compraSugerida: Number(r.compraSugerida) || 0,
+      estoqueIdeal: r.estoqueIdeal,
+      estoqueAtual: r.estoqueAtual,
       classe: r.classe,
     }));
     return m;
@@ -82,7 +85,7 @@ const GerarOC = () => {
       .filter(i => i.status === 'Zerado' || i.status === 'Abaixo do Mínimo')
       .map(i => {
         const abc = abcMap.get(i.material.toUpperCase().trim());
-        const sugerido = abc?.compraSugerida || Math.max((i.minimo || 0) * 2 - i.quantidade, i.minimo || 1);
+        const sugerido = compraSugeridaAtual(abc, i.quantidade) || Math.max((i.minimo || 0) * 2 - i.quantidade, i.minimo || 1);
         return {
           codigo: String(i.codigo),
           material: String(i.material),

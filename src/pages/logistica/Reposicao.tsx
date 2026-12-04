@@ -10,6 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useInventoryData } from '@/hooks/useInventoryData';
 import { useCurvaABCData } from '@/hooks/useCurvaABCData';
 import { Search, ShoppingCart, Package, RefreshCw } from 'lucide-react';
+import { compraSugeridaAtual } from '@/lib/logistica/compraSugerida';
 import { toast } from 'sonner';
 
 type FilterStatus = 'todos' | 'criticos' | 'sugeridos';
@@ -33,9 +34,11 @@ export default function Reposicao() {
   const [selected, setSelected] = useState<Record<string, { qtd: number; checked: boolean }>>({});
 
   const abcMap = useMemo(() => {
-    const m = new Map<string, { compraSugerida: number; classe: string; consumoMensal: number }>();
+    const m = new Map<string, { compraSugerida: number; estoqueIdeal?: number; estoqueAtual?: number; classe: string; consumoMensal: number }>();
     abcResults.forEach((r: any) => m.set(String(r.material).toUpperCase().trim(), {
       compraSugerida: Number(r.compraSugerida) || 0,
+      estoqueIdeal: r.estoqueIdeal,
+      estoqueAtual: r.estoqueAtual,
       classe: r.classe,
       consumoMensal: Number(r.consumoMensal) || 0,
     }));
@@ -45,7 +48,7 @@ export default function Reposicao() {
   const items = useMemo(() => {
     return inventory.map(i => {
       const abc = abcMap.get(i.material.toUpperCase().trim());
-      const sugerido = abc?.compraSugerida || Math.max((i.minimo || 0) * 2 - i.quantidade, 0);
+      const sugerido = compraSugeridaAtual(abc, i.quantidade) || Math.max((i.minimo || 0) * 2 - i.quantidade, 0);
       return {
         ...i,
         sugerido: Math.max(0, Math.ceil(sugerido)),
