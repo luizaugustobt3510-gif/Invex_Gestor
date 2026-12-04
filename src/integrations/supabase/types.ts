@@ -6499,6 +6499,10 @@ export type Database = {
         Args: { _ativo: boolean; _email: string; _fim: string }
         Returns: string
       }
+      fitness_claim_achievements: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       fitness_is_premium: { Args: { _uid: string }; Returns: boolean }
       get_auth_methods_for_email: { Args: { _email: string }; Returns: Json }
       get_user_company_id: { Args: { _user_id: string }; Returns: string }

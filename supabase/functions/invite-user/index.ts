@@ -45,7 +45,7 @@ Deno.serve(async (req) => {
     const role = String(body.role || "solicitante");
     const cargo = body.cargo ? String(body.cargo).trim() : null;
     const requestedCompanyId = typeof body.company_id === "string" ? body.company_id : null;
-    const redirectTo = String(body.redirect_to || "");
+    const redirectTo = safeRedirect(body.redirect_to);
 
     const allowedRoles = new Set(["admin_empresa","usuario_almox","solicitante","logistica","rh","financeiro","visualizador","manutencao","clinica","enfermagem","enfermeiro","recepcionista"]);
     if (!allowedRoles.has(role)) return json({ error: "Perfil não permitido." }, 400);
@@ -73,6 +73,20 @@ Deno.serve(async (req) => {
     const existing = listRes?.users?.find((u) => u.email?.toLowerCase() === email);
     if (existing) {
       return json({ error: username ? "Este nome de usuário já está em uso." : "Já existe um usuário com este e-mail." }, 400);
+    }
+
+    // Limite diário de convites por e-mail, para a conta não ser usada para disparos em massa
+    if (!username) {
+      const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+      const { count } = await supabase
+        .from("profiles")
+        .select("id", { count: "exact", head: true })
+        .eq("created_by", caller.id)
+        .gte("invited_at", since);
+      const limit = callerRole.role === "super_admin" ? 200 : 30;
+      if ((count ?? 0) >= limit) {
+        return json({ error: "Limite diário de convites atingido. Tente novamente amanhã." }, 429);
+      }
     }
 
     // deno-lint-ignore no-explicit-any
@@ -130,6 +144,20 @@ Deno.serve(async (req) => {
     return json({ error: "Erro interno: " + (err as Error).message }, 500);
   }
 });
+
+// O link do convite só pode apontar para a tela de aceite do próprio sistema.
+function safeRedirect(value: unknown): string {
+  try {
+    const u = new URL(String(value || ""));
+    const host = u.hostname.toLowerCase();
+    const okHost = host === "invexgestor.site" || host.endsWith(".invexgestor.site") ||
+      host.endsWith(".lovable.app") || host.endsWith(".lovableproject.com");
+    if (u.protocol !== "https:" || !okHost || u.pathname !== "/accept-invite") return "";
+    return `${u.origin}/accept-invite`;
+  } catch {
+    return "";
+  }
+}
 
 function json(payload: unknown, status = 200) {
   return new Response(JSON.stringify(payload), {

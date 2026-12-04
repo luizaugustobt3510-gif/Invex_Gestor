@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useEffect, useCallback, useRef, Re
 import { supabase } from '@/integrations/supabase/client';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
 import { inactivityTimeoutFor } from '@/lib/sessionInactivity';
+import { toast } from 'sonner';
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const USERNAME_DOMAIN = 'usuarios.invexgestor.local';
@@ -79,6 +80,31 @@ async function loadUserProfile(supabaseUser: SupabaseUser): Promise<User | null>
   };
 }
 
+const OAUTH_CHECK_KEY = 'invex_gestor_oauth_check';
+
+/**
+ * Login social iniciado na tela do Gestor: confere, já conectado, se a empresa
+ * da conta permite esse método. Retorna false quando a sessão foi encerrada.
+ */
+async function companyAllowsOAuthLogin(profile: { hasGestorRole?: boolean }): Promise<boolean> {
+  let provider: string | null = null;
+  try {
+    provider = window.sessionStorage.getItem(OAUTH_CHECK_KEY);
+    if (provider) window.sessionStorage.removeItem(OAUTH_CHECK_KEY);
+  } catch { return true; }
+  if (!provider || !profile.hasGestorRole) return true;
+  try {
+    const { data } = await supabase.rpc('get_auth_methods_for_email', { _email: '' });
+    const allowed = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>;
+    if (allowed[provider] === false) {
+      await supabase.auth.signOut();
+      toast.error('Sua empresa não permite este método de login.');
+      return false;
+    }
+  } catch { /* em caso de falha na consulta, mantém a sessão */ }
+  return true;
+}
+
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -120,6 +146,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (session?.user) {
         setTimeout(async () => {
           const profile = await loadUserProfile(session.user);
+          if (!(await companyAllowsOAuthLogin(profile))) { setUser(null); setIsLoading(false); return; }
           setUser(profile);
           setIsLoading(false);
         }, 0);

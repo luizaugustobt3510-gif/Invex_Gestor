@@ -93,7 +93,7 @@ const daysUntil = (iso?: string | null) => {
 const FitnessTreinos = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { profile, update } = useFitnessProfile();
+  const { profile, reload: reloadProfile } = useFitnessProfile();
   const { upsertToday } = useFitnessDailyLog();
   const { session: sessionState, setSession } = useFitnessActiveSession();
   const session = sessionState;
@@ -227,8 +227,8 @@ const FitnessTreinos = () => {
     const endAt = opts?.endAt ?? Date.now();
     const dur = elapsedSec(session, endAt);
     const exsFeitos = session.exercises.filter(e => e.feito);
-    const xp = 30 + exsFeitos.length * 10;
-    await supabase.from('fitness_workout_logs').insert({
+    // XP, nível e sequência são calculados pelo servidor ao salvar o treino
+    const { data: saved } = await supabase.from('fitness_workout_logs').insert({
       user_id: session.userId,
       workout_id: session.workoutId,
       duracao_min: Math.max(1, Math.round(dur / 60)),
@@ -239,8 +239,8 @@ const FitnessTreinos = () => {
         duracao_min: e.duracao_min, distancia_km: e.distancia_km,
         calorias: e.calorias, intensidade: e.intensidade,
       })),
-      xp_ganho: xp,
-    });
+    }).select('xp_ganho').maybeSingle();
+    const xp = saved?.xp_ganho ?? 0;
 
     // Persiste as cargas usadas na ficha (para o próximo treino já vir preenchido)
     const cargasParaSalvar = session.exercises
@@ -256,24 +256,7 @@ const FitnessTreinos = () => {
     }
 
     await upsertToday({ treino_feito: true });
-    if (profile) {
-      const hojeStr = new Date(endAt).toISOString().slice(0, 10);
-      const ontemStr = new Date(endAt - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-      let novoStreak: number;
-      if (profile.last_workout_date === hojeStr) {
-        // já treinou hoje — mantém streak
-        novoStreak = profile.streak_dias || 1;
-      } else if (profile.last_workout_date === ontemStr) {
-        novoStreak = (profile.streak_dias || 0) + 1;
-      } else {
-        novoStreak = 1;
-      }
-      await update({
-        xp: (profile.xp || 0) + xp,
-        last_workout_date: hojeStr,
-        streak_dias: novoStreak,
-      });
-    }
+    await reloadProfile();
     toast.success(opts?.auto
       ? `Treino encerrado e salvo automaticamente após 2 horas sem atividade. +${xp} XP`
       : `Treino salvo! +${xp} XP 🔥`);

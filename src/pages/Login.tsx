@@ -1,7 +1,7 @@
 // ============= Full file contents =============
 
 import { ChristmasScene } from "@/components/ChristmasScene";
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -16,6 +16,8 @@ import { PublicCommerceFooter } from '@/components/PublicCommerceFooter';
 
 type AuthMethods = { email: boolean; google: boolean; microsoft: boolean };
 const DEFAULT_METHODS: AuthMethods = { email: true, google: false, microsoft: false };
+const GOOGLE_HINT_KEY = 'invex_login_google';
+const OAUTH_CHECK_KEY = 'invex_gestor_oauth_check';
 
 const Login = () => {
   const [email, setEmail] = useState('');
@@ -25,7 +27,11 @@ const Login = () => {
   const [oauthLoading, setOauthLoading] = useState<null | 'google' | 'microsoft'>(null);
   const [checkingSetup, setCheckingSetup] = useState(true);
   const [needsSetup, setNeedsSetup] = useState(false);
-  const [methods, setMethods] = useState<AuthMethods>(DEFAULT_METHODS);
+  // Opções de login só são consultadas depois de entrar; este aparelho lembra se a empresa usa Google.
+  const [methods, setMethods] = useState<AuthMethods>(() => ({
+    ...DEFAULT_METHODS,
+    google: typeof window !== 'undefined' && window.localStorage.getItem(GOOGLE_HINT_KEY) === '1',
+  }));
   const { login } = useAuth();
   const navigate = useNavigate();
 
@@ -41,30 +47,9 @@ const Login = () => {
   }, []);
 
 
-  // When the user types an email, look up which auth methods that email's company allows.
-  // If no match, show default (email only) so we never leak whether email exists.
-  const lookupMethods = useCallback(async (value: string) => {
-    const clean = value.trim().toLowerCase();
-    if (!clean || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) {
-      setMethods(DEFAULT_METHODS);
-      return;
-    }
-    try {
-      const { data } = await supabase.rpc('get_auth_methods_for_email', { _email: clean });
-      if (data && typeof data === 'object') {
-        setMethods({ ...DEFAULT_METHODS, ...(data as AuthMethods) });
-      } else {
-        setMethods(DEFAULT_METHODS);
-      }
-    } catch {
-      setMethods(DEFAULT_METHODS);
-    }
-  }, []);
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !senha.trim()) { toast.error('Informe e-mail e senha.'); return; }
-    if (!methods.email) { toast.error('Sua empresa desativou login por e-mail e senha.'); return; }
     setLoading(true);
     const result = await login(email.trim(), senha);
     setLoading(false);
@@ -76,6 +61,16 @@ const Login = () => {
         toast.error('Esta conta não tem acesso empresarial. Só o Super Administrador pode liberar.');
         return;
       }
+      // A regra de login da empresa é conferida depois de entrar, só para a própria conta.
+      const { data: m } = await supabase.rpc('get_auth_methods_for_email', { _email: u!.email ?? '' });
+      const allowed = { ...DEFAULT_METHODS, ...((m && typeof m === 'object' ? m : {}) as Partial<AuthMethods>) };
+      window.localStorage.setItem(GOOGLE_HINT_KEY, allowed.google ? '1' : '0');
+      if (allowed.email === false) {
+        await supabase.auth.signOut();
+        setMethods(prev => ({ ...prev, google: allowed.google }));
+        toast.error('Sua empresa desativou login por e-mail e senha.');
+        return;
+      }
       toast.success(result.message); navigate('/');
     }
     else toast.error(result.message);
@@ -84,6 +79,7 @@ const Login = () => {
   const handleOAuth = async (provider: 'google' | 'microsoft') => {
     setOauthLoading(provider);
     try {
+      window.sessionStorage.setItem(OAUTH_CHECK_KEY, provider);
       const result = await lovable.auth.signInWithOAuth(provider, {
         redirect_uri: window.location.origin,
       });
@@ -165,7 +161,6 @@ const Login = () => {
               <Input
                 id="email" type="text" placeholder="seu@email.com ou usuário" value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                onBlur={(e) => lookupMethods(e.target.value)}
                 className="login-input pl-10 h-11 sm:h-12 rounded-xl text-base"
                 disabled={loading} autoComplete="username" autoCapitalize="none" autoCorrect="off"
               />
