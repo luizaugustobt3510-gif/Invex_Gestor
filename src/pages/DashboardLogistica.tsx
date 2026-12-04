@@ -4,7 +4,7 @@ import { Package, AlertTriangle, ShieldCheck, ShieldAlert, XCircle, RefreshCw, S
 
 import { printList } from "@/lib/printUtils";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { compraSugeridaAtual } from '@/lib/logistica/compraSugerida';
+import { compraSugeridaAtual, compraSugeridaItem } from '@/lib/logistica/compraSugerida';
 import { useCurvaABCData, ABCResult } from "@/hooks/useCurvaABCData";
 import { useInventoryData, InventoryItem } from "@/hooks/useInventoryData";
 import { getValidadeInfo } from "@/lib/validade";
@@ -586,7 +586,7 @@ const DashboardLogistica = () => {
             {filteredData.map((item) => {
               const status = getStatusInfo(item);
               const abc = abcMap.get(item.material.toUpperCase().trim());
-              const compraSugerida = compraSugeridaAtual(abc, item.quantidade);
+              const compraSugerida = compraSugeridaItem(abc, item.quantidade, item.minimo);
               if (useProductionCards && (item.tipo === 'materia_prima' || item.tipo === 'produto_final')) {
                 return (
                   <ProductionStockCard
@@ -594,6 +594,7 @@ const DashboardLogistica = () => {
                     item={item}
                     status={status}
                     mp={mpInfo[item.id]}
+                    compraSugerida={compraSugerida}
                     pf={pfInfo[item.id]}
                     canEdit={isAdmin}
                     onOpen={() => setActionItem(item)}
@@ -659,14 +660,12 @@ const DashboardLogistica = () => {
                       <StockRow icon={<MapPin className="w-3 h-3" />} label="Localização" value={item.localizacao || '-'} />
                       <StockRow icon={<CalendarClock className="w-3 h-3" />} label="Validade" value={item.validade ? new Date(item.validade.length <= 10 ? item.validade + 'T12:00:00' : item.validade).toLocaleDateString('pt-BR') : '-'} />
                     </div>
-                    {compraSugerida > 0 && (
-                      <div className="flex items-center gap-2 p-2 rounded-md bg-primary/5 border border-primary/20">
-                        <TrendingUp className="w-3.5 h-3.5 text-primary shrink-0" />
-                        <p className="text-xs text-primary font-medium">
-                          Compra sugerida: <span className="font-bold">{compraSugerida}</span> un
-                        </p>
-                      </div>
-                    )}
+                    <div className={`flex items-center gap-2 p-2 rounded-md border ${compraSugerida > 0 ? 'bg-primary/5 border-primary/20 text-primary' : 'bg-muted/40 border-border text-muted-foreground'}`}>
+                      <TrendingUp className="w-3.5 h-3.5 shrink-0" />
+                      <p className="text-xs font-medium">
+                        Compra sugerida: <span className="font-bold">{compraSugerida.toLocaleString('pt-BR')}</span> {item.unidade}
+                      </p>
+                    </div>
                   </CardContent>
                 </Card>
               );

@@ -37,3 +37,18 @@ export function compraSugeridaAtual(
   if (ideal === null) return Math.max(0, Math.ceil(num(abc.compraSugerida) ?? 0));
   return Math.max(0, Math.ceil(ideal - (num(estoqueAtual) ?? 0)));
 }
+
+/**
+ * Compra sugerida de qualquer material: usa a Curva ABC quando ela pede compra;
+ * sem Curva ABC (ou quando ela não pede nada) repõe até o dobro do estoque mínimo.
+ * Sempre desconta a quantidade atual.
+ */
+export function compraSugeridaItem(
+  abc: AbcCompraSnapshot | null | undefined,
+  estoqueAtual: number | null | undefined,
+  minimo: number | null | undefined,
+): number {
+  const pelaCurva = compraSugeridaAtual(abc, estoqueAtual);
+  if (pelaCurva > 0) return pelaCurva;
+  return Math.max(0, Math.ceil((num(minimo) ?? 0) * 2 - (num(estoqueAtual) ?? 0)));
+}

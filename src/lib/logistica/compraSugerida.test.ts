@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { compraSugeridaAtual, estoqueIdealAbc } from './compraSugerida';
+import { compraSugeridaAtual, compraSugeridaItem, estoqueIdealAbc } from './compraSugerida';
 
 describe('compra sugerida pelo estoque atual', () => {
   it('desconta a quantidade atual do estoque ideal', () => {
@@ -32,5 +32,21 @@ describe('compra sugerida pelo estoque atual', () => {
 
   it('sem Curva ABC não há sugestão', () => {
     assert.equal(compraSugeridaAtual(undefined, 5), 0);
+  });
+});
+
+describe('compra sugerida para todos os materiais', () => {
+  it('sem Curva ABC repõe até o dobro do mínimo, descontando o estoque atual', () => {
+    assert.equal(compraSugeridaItem(undefined, 5, 10), 15);
+    assert.equal(compraSugeridaItem(undefined, 0, 10), 20);
+  });
+
+  it('sem Curva ABC e com estoque suficiente a sugestão é zero', () => {
+    assert.equal(compraSugeridaItem(undefined, 20, 10), 0);
+    assert.equal(compraSugeridaItem(undefined, 7, 0), 0);
+  });
+
+  it('usa a Curva ABC quando ela pede compra', () => {
+    assert.equal(compraSugeridaItem({ estoqueIdeal: 100 }, 60, 10), 40);
   });
 });

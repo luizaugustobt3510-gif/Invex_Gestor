@@ -22,6 +22,8 @@ interface CardProps {
   status: { label: string; color: string; dot: string };
   mp?: MPInfo;
   pf?: PFInfo;
+  /** Quanto comprar agora, já descontado o estoque atual. */
+  compraSugerida?: number;
   canEdit: boolean;
   onOpen: () => void;
   onEdit: () => void;
@@ -38,7 +40,7 @@ export function StockRow({ icon, label, value }: { icon: React.ReactNode; label:
 }
 
 /** Cartão completo de matéria-prima ou produto final no dashboard da Logística. */
-export function ProductionStockCard({ item, status, mp, pf, canEdit, onOpen, onEdit, onDelete }: CardProps) {
+export function ProductionStockCard({ item, status, mp, pf, compraSugerida, canEdit, onOpen, onEdit, onDelete }: CardProps) {
   const isMP = item.tipo === 'materia_prima';
   return (
     <Card
@@ -87,6 +89,7 @@ export function ProductionStockCard({ item, status, mp, pf, canEdit, onOpen, onE
               <StockRow icon={<Thermometer className="w-3 h-3" />} label="Temperatura" value={mp?.temperatura != null ? `${mp.temperatura} °C` : '-'} />
               <StockRow icon={<Tag className="w-3 h-3" />} label="Custo médio" value={mp && mp.custoMedio > 0 ? `${brl(mp.custoMedio)}/${item.unidade}` : '-'} />
               <StockRow icon={<CalendarClock className="w-3 h-3" />} label="Validade mais próxima" value={fmtD(mp?.validadeProxima ?? null)} />
+              <StockRow icon={<ShoppingCart className="w-3 h-3" />} label="Compra sugerida" value={`${(compraSugerida ?? 0).toLocaleString('pt-BR')} ${item.unidade}`} />
             </>
           ) : (
             <>

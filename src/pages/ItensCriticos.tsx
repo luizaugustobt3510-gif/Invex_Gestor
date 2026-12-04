@@ -9,7 +9,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useCurvaABCData } from '@/hooks/useCurvaABCData';
 import { StockUpdateDialog } from '@/components/StockUpdateDialog';
 import { AlertTriangle, RefreshCw, Wrench, ShoppingCart, TrendingUp } from 'lucide-react';
-import { compraSugeridaAtual } from '@/lib/logistica/compraSugerida';
+import { compraSugeridaAtual, compraSugeridaItem } from '@/lib/logistica/compraSugerida';
 import { useNavigate } from 'react-router-dom';
 
 interface ABCResultLocal {
@@ -71,7 +71,7 @@ const ItensCriticos = () => {
   const totalCompraSugerida = useMemo(() => {
     let total = 0;
     [...criticalItems, ...abcReplenishItems].forEach(item => {
-      total += compraSugeridaAtual(abcMap.get(item.material.toUpperCase().trim()), item.quantidade);
+      total += compraSugeridaItem(abcMap.get(item.material.toUpperCase().trim()), item.quantidade, item.minimo);
     });
     return total;
   }, [criticalItems, abcReplenishItems, abcMap]);
@@ -88,7 +88,7 @@ const ItensCriticos = () => {
 
   const renderRow = (item: InventoryItem, isCritical: boolean) => {
     const abc = abcMap.get(item.material.toUpperCase().trim());
-    const compraSugerida = compraSugeridaAtual(abc, item.quantidade);
+    const compraSugerida = compraSugeridaItem(abc, item.quantidade, item.minimo);
     return (
       <TableRow key={item.id}>
         <TableCell className="font-mono text-xs">{item.codigo}</TableCell>
@@ -111,11 +111,9 @@ const ItensCriticos = () => {
           {abc ? <span className="text-xs">{abc.consumoMensal.toLocaleString('pt-BR')}</span> : <span className="text-muted-foreground text-xs">—</span>}
         </TableCell>
         <TableCell className="text-right">
-          {compraSugerida > 0 ? (
-            <span className="font-semibold text-destructive">{compraSugerida.toLocaleString('pt-BR')}</span>
-          ) : (
-            <span className="text-muted-foreground text-xs">—</span>
-          )}
+          <span className={compraSugerida > 0 ? 'font-semibold text-destructive' : 'text-muted-foreground'}>
+            {compraSugerida.toLocaleString('pt-BR')}
+          </span>
         </TableCell>
         {canAdjust && (
           <TableCell className="text-right">
