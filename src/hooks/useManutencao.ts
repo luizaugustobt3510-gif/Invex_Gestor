@@ -38,6 +38,21 @@ export function useMaintMachines() {
   });
 }
 
+/** Chamados da empresa do usuário (mais recentes primeiro). */
+export function useMaintTickets() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ['maint-tickets', user?.companyId],
+    enabled: !!user?.companyId,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('maintenance_tickets').select('*')
+        .eq('company_id', user!.companyId!).order('created_at', { ascending: false }).limit(500);
+      if (error) throw error;
+      return data as MaintTicket[];
+    },
+  });
+}
+
 const PMOC_COLS = 'id, company_id, client_id, machine_id, ticket_id, tipo, executado_em, tecnico_id, tecnico_nome, checklist, observacoes, proxima_data, signature_id, created_at';
 
 /** Registros de PMOC (mais recentes primeiro). */

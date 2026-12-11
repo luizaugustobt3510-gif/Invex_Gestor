@@ -1,4 +1,4 @@
-import { Lightbulb, Package, DollarSign, ShoppingCart, Users } from 'lucide-react';
+import { Lightbulb, Package, DollarSign, ShoppingCart, Users, Wrench } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import type { Insight } from './types';
 import { InsightCard } from './InsightCard';
@@ -9,6 +9,7 @@ const moduleIcons: Record<string, React.ReactNode> = {
   financeiro: <DollarSign className="w-4 h-4" />,
   vendas: <ShoppingCart className="w-4 h-4" />,
   rh: <Users className="w-4 h-4" />,
+  manutencao: <Wrench className="w-4 h-4" />,
 };
 
 interface InsightsPanelProps {

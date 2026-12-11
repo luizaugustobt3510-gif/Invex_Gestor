@@ -3,7 +3,10 @@ import { MainLayout } from '@/components/MainLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Wrench, AlertTriangle, CheckCircle, Clock, ClipboardList, DollarSign, Calendar as CalendarIcon, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Wrench, AlertTriangle, CheckCircle, Clock, ClipboardList, DollarSign, Calendar as CalendarIcon, ChevronLeft, ChevronRight, Bell, ClipboardCheck } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useMaintMachines, useMaintTickets, usePmocRecords } from '@/hooks/useManutencao';
+import { buildManutencaoAlerts, localDate, ultimaProximaData } from '@/lib/manutencao/alertas';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -41,6 +44,29 @@ const DashboardManutencao = () => {
   const [records, setRecords] = useState<MaintenanceRecord[]>([]);
   const [orders, setOrders] = useState<ServiceOrder[]>([]);
   const [calendarMonth, setCalendarMonth] = useState(new Date());
+  const qc = useQueryClient();
+  const { data: tickets = [] } = useMaintTickets();
+  const { data: machines = [] } = useMaintMachines();
+  const { data: pmocRecords = [] } = usePmocRecords();
+
+  // Chamados e PMOC: alertas sempre atualizados, sem recarregar a tela.
+  const companyId = user?.companyId;
+  useEffect(() => {
+    if (!companyId) return;
+    const refreshTickets = () => qc.invalidateQueries({ queryKey: ['maint-tickets', companyId] });
+    const refreshPmoc = () => qc.invalidateQueries({ queryKey: ['pmoc-records', companyId] });
+    const channel = supabase
+      .channel(`maint-dashboard-${companyId}-${Math.random().toString(36).slice(2)}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'maintenance_tickets', filter: `company_id=eq.${companyId}` }, refreshTickets)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'pmoc_records', filter: `company_id=eq.${companyId}` }, refreshPmoc)
+      .subscribe((status) => { if (status === 'SUBSCRIBED') { refreshTickets(); refreshPmoc(); } });
+    return () => { supabase.removeChannel(channel); };
+  }, [companyId, qc]);
+
+  const chamadosPmoc = useMemo(
+    () => buildManutencaoAlerts({ tickets, machines, records: pmocRecords }),
+    [tickets, machines, pmocRecords],
+  );
 
   useEffect(() => {
     if (!user?.companyId) return;
@@ -80,7 +106,7 @@ const DashboardManutencao = () => {
 
   // Calendar events
   const calendarEvents = useMemo(() => {
-    const events: { date: string; label: string; type: 'vencido' | 'proximo' | 'futuro' | 'preventiva' }[] = [];
+    const events: { date: string; label: string; type: 'vencido' | 'proximo' | 'futuro' | 'preventiva' | 'pmoc' | 'visita' }[] = [];
     records.filter(r => !r.parent_id).forEach(r => {
       const dias = calcDias(r.data_validade);
       const type = dias <= 0 ? 'vencido' : dias <= 15 ? 'proximo' : 'futuro';
@@ -89,8 +115,17 @@ const DashboardManutencao = () => {
         events.push({ date: r.manutencao_preventiva, label: `${r.equipamento} (preventiva)`, type: 'preventiva' });
       }
     });
+    // Próximo PMOC de cada máquina ativa e visitas agendadas dos chamados em aberto.
+    const proximas = ultimaProximaData(pmocRecords);
+    machines.filter(m => m.ativo).forEach(m => {
+      const prox = proximas.get(m.id);
+      if (prox) events.push({ date: prox, label: `PMOC ${m.tag} — ${m.nome}`, type: 'pmoc' });
+    });
+    tickets.filter(t => !t.arquivado && t.status === 'aceito' && t.visita_em).forEach(t => {
+      events.push({ date: localDate(new Date(t.visita_em!)), label: `Visita do chamado #${t.codigo} — ${t.problema}`, type: 'visita' });
+    });
     return events;
-  }, [records]);
+  }, [records, pmocRecords, machines, tickets]);
 
   // Calendar rendering
   const calYear = calendarMonth.getFullYear();
@@ -111,11 +146,15 @@ const DashboardManutencao = () => {
     proximo: 'bg-yellow-500',
     futuro: 'bg-green-500',
     preventiva: 'bg-blue-500',
+    pmoc: 'bg-purple-500',
+    visita: 'bg-orange-500',
   };
 
   // Alertas inteligentes
   const alerts = useMemo(() => {
     const list: { message: string; severity: 'danger' | 'warning' | 'info'; path?: string }[] = [];
+    // Chamados e PMOC primeiro: são o que pede ação mais rápida.
+    chamadosPmoc.alerts.forEach(a => list.push({ message: a.message, severity: a.severity, path: a.path }));
     const vencidos = records.filter(r => !r.parent_id && r.data_validade < today);
     if (vencidos.length > 0) {
       list.push({ message: `${vencidos.length} equipamento(s) com manutenção vencida!`, severity: 'danger', path: '/manutencao/listagem?status=vencido' });
@@ -136,7 +175,7 @@ const DashboardManutencao = () => {
       }
     });
     return list;
-  }, [records, orders, today]);
+  }, [records, orders, today, chamadosPmoc]);
 
   // Sorted equipment for attention list
   const attentionEquipments = useMemo(() => {
@@ -174,7 +213,27 @@ const DashboardManutencao = () => {
         )}
 
         {/* Stats cards */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/manutencao/chamados')}>
+            <CardContent className="p-4 text-center">
+              <Bell className={`w-7 h-7 mx-auto mb-1 ${chamadosPmoc.resumo.chamadosNovos > 0 ? 'text-red-500' : 'text-primary'}`} />
+              <p className={`text-2xl font-bold ${chamadosPmoc.resumo.chamadosNovos > 0 ? 'text-red-600' : ''}`}>{chamadosPmoc.resumo.chamadosAbertos}</p>
+              <p className="text-xs text-muted-foreground">
+                Chamados abertos{chamadosPmoc.resumo.chamadosNovos > 0 ? ` · ${chamadosPmoc.resumo.chamadosNovos} novo(s)` : ''}
+              </p>
+            </CardContent>
+          </Card>
+          <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/manutencao/pmoc')}>
+            <CardContent className="p-4 text-center">
+              <ClipboardCheck className={`w-7 h-7 mx-auto mb-1 ${chamadosPmoc.resumo.pmocVencidos > 0 ? 'text-red-500' : 'text-primary'}`} />
+              <p className={`text-2xl font-bold ${chamadosPmoc.resumo.pmocVencidos > 0 ? 'text-red-600' : ''}`}>
+                {chamadosPmoc.resumo.pmocVencidos + chamadosPmoc.resumo.pmocNuncaFeitos}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                PMOC pendentes{chamadosPmoc.resumo.pmocSemAssinatura > 0 ? ` · ${chamadosPmoc.resumo.pmocSemAssinatura} sem assinatura` : ''}
+              </p>
+            </CardContent>
+          </Card>
           <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/manutencao/listagem?status=vencido')}>
             <CardContent className="p-4 text-center">
               <AlertTriangle className="w-7 h-7 mx-auto mb-1 text-red-500" />
@@ -315,6 +374,8 @@ const DashboardManutencao = () => {
                 <div className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-yellow-500" /> Próximo</div>
                 <div className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-green-500" /> Em dia</div>
                 <div className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-blue-500" /> Preventiva</div>
+                <div className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-purple-500" /> PMOC</div>
+                <div className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-orange-500" /> Visita de chamado</div>
               </div>
             </CardContent>
           </Card>

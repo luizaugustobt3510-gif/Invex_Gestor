@@ -1,5 +1,5 @@
 export interface Insight {
-  module: 'logistica' | 'financeiro' | 'vendas' | 'rh';
+  module: 'logistica' | 'financeiro' | 'vendas' | 'rh' | 'manutencao';
   type: 'success' | 'warning' | 'danger';
   title: string;
   message: string;
@@ -12,4 +12,5 @@ export const MODULE_LABELS: Record<string, string> = {
   financeiro: 'Financeiro',
   vendas: 'Vendas',
   rh: 'Gestão de Pessoas',
+  manutencao: 'Manutenção',
 };

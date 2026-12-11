@@ -15,6 +15,7 @@ import { generateFinanceiroInsights } from "@/components/insights/generateFinanc
 import { generateVendasInsights } from "@/components/insights/generateVendasInsights";
 import { generateRHInsights } from "@/components/insights/generateRHInsights";
 import type { Insight } from "@/components/insights/types";
+import { buildManutencaoAlerts } from "@/lib/manutencao/alertas";
 
 interface ModuleStats {
   logistica?: { totalItens: number; valorEstoque: number; criticos: number };
@@ -22,7 +23,7 @@ interface ModuleStats {
   vendas?: { totalVendas: number; faturamento: number };
   rh?: { totalColaboradores: number; ativos: number };
   academia?: { totalAlunos: number; ativos: number };
-  manutencao?: { total: number; vencidos: number; osAbertas: number };
+  manutencao?: { total: number; vencidos: number; osAbertas: number; chamadosAbertos: number; chamadosNovos: number; pmocPendentes: number };
 }
 
 const DashboardEmpresa = () => {
@@ -163,15 +164,39 @@ const DashboardEmpresa = () => {
       if (canSeeDashboardModule('manutencao')) {
         promises.push(
           (async () => {
-            const [recRes, osRes] = await Promise.all([
+            const [recRes, osRes, ticketRes, machineRes, pmocRes] = await Promise.all([
               supabase.from('maintenance_records').select('id, data_validade, parent_id').eq('company_id', companyId),
               supabase.from('maintenance_service_orders').select('id, status').eq('company_id', companyId),
+              supabase.from('maintenance_tickets').select('status, arquivado, created_at, visita_em, client_id')
+                .eq('company_id', companyId).eq('arquivado', false).order('created_at', { ascending: false }).limit(500),
+              supabase.from('maintenance_machines').select('id, client_id, ativo').eq('company_id', companyId),
+              supabase.from('pmoc_records').select('machine_id, client_id, executado_em, proxima_data, signature_id')
+                .eq('company_id', companyId).order('executado_em', { ascending: false }).limit(1000),
             ]);
             const recs = (recRes.data || []).filter((r: any) => !r.parent_id);
             const today = new Date().toISOString().split('T')[0];
             const vencidos = recs.filter((r: any) => r.data_validade < today).length;
             const osAbertas = (osRes.data || []).filter((o: any) => o.status === 'pendente' || o.status === 'em_andamento').length;
-            result.manutencao = { total: recs.length, vencidos, osAbertas };
+            // Alertas de chamados e PMOC (mesma regra do painel de Manutenção).
+            const { alerts, resumo } = buildManutencaoAlerts({
+              tickets: ticketRes.data || [],
+              machines: machineRes.data || [],
+              records: pmocRes.data || [],
+            });
+            result.manutencao = {
+              total: recs.length, vencidos, osAbertas,
+              chamadosAbertos: resumo.chamadosAbertos,
+              chamadosNovos: resumo.chamadosNovos,
+              pmocPendentes: resumo.pmocVencidos + resumo.pmocNuncaFeitos,
+            };
+            insights.push(...alerts.filter(a => a.severity !== 'info').map((a): Insight => ({
+              module: 'manutencao',
+              type: a.severity === 'danger' ? 'danger' : 'warning',
+              title: a.message,
+              message: a.message,
+              suggestion: a.suggestion,
+              action: a.path,
+            })));
           })()
         );
       }
@@ -353,6 +378,15 @@ const DashboardEmpresa = () => {
                       )}
                       {stats.manutencao.osAbertas > 0 && (
                         <p className="text-xs text-muted-foreground mt-1">{stats.manutencao.osAbertas} OS aberta(s)</p>
+                      )}
+                      {stats.manutencao.chamadosAbertos > 0 && (
+                        <p className={`text-xs mt-1 ${stats.manutencao.chamadosNovos > 0 ? 'text-destructive' : 'text-muted-foreground'}`}>
+                          {stats.manutencao.chamadosAbertos} chamado(s) em aberto
+                          {stats.manutencao.chamadosNovos > 0 ? ` · ${stats.manutencao.chamadosNovos} novo(s)` : ''}
+                        </p>
+                      )}
+                      {stats.manutencao.pmocPendentes > 0 && (
+                        <p className="text-xs text-destructive mt-1">{stats.manutencao.pmocPendentes} máquina(s) com PMOC pendente</p>
                       )}
                     </CardContent>
                   </Card>
