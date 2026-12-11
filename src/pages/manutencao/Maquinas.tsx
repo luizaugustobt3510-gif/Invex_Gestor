@@ -113,7 +113,7 @@ const Maquinas = () => {
     qc.invalidateQueries({ queryKey: ['maint-machines'] });
   };
 
-  const qrImage = (m: MaintMachine, width = 320) => QRCode.toDataURL(machineQrUrl(window.location.origin, m.qr_token), { margin: 1, width });
+  const qrImage = (m: MaintMachine, width = 320) => QRCode.toDataURL(machineQrUrl(m.qr_token), { margin: 1, width });
 
   const printLabels = async (list: MaintMachine[]) => {
     if (list.length === 0) return;

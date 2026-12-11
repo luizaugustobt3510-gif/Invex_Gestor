@@ -141,8 +141,10 @@ export function parseMachineQr(text: string): string | null {
   return m ? m[0].toLowerCase() : null;
 }
 
-export const machineQrUrl = (origin: string, qrToken: string) => `${origin}/m/${qrToken}`;
-export const portalUrl = (origin: string, token: string) => `${origin}/chamados/${token}`;
+/** Links compartilhados sempre usam o site público, nunca o endereço da prévia. */
+export const MAINTENANCE_PUBLIC_ORIGIN = 'https://invexgestor.site';
+export const machineQrUrl = (qrToken: string) => `${MAINTENANCE_PUBLIC_ORIGIN}/m/${encodeURIComponent(qrToken)}`;
+export const portalUrl = (token: string) => `${MAINTENANCE_PUBLIC_ORIGIN}/chamados/${encodeURIComponent(token)}`;
 
 export const escapeHtml = (str: unknown) =>
   String(str ?? '')

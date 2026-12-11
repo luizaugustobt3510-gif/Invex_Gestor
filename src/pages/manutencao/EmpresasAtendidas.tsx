@@ -37,7 +37,7 @@ const EmpresasAtendidas = () => {
   const [confirm, setConfirm] = useState<{ type: 'regen' | 'delete'; client: MaintClient } | null>(null);
 
   const refresh = () => qc.invalidateQueries({ queryKey: ['maint-clients'] });
-  const linkOf = (c: MaintClient) => portalUrl(window.location.origin, c.portal_token);
+  const linkOf = (c: MaintClient) => portalUrl(c.portal_token);
 
   const openForm = (c: MaintClient | 'new') => {
     setEditing(c);

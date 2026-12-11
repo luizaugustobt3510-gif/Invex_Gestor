@@ -2,10 +2,20 @@ import { describe, it } from 'node:test';
 import { strict as assert } from 'node:assert';
 import {
   applyTicketAction, checklistComplete, checklistItems, parseMachineQr, pmocSituacao,
-  PMOC_CHECKLIST_PADRAO, proximaData, ticketActions,
+  PMOC_CHECKLIST_PADRAO, proximaData, ticketActions, portalUrl, machineQrUrl,
 } from './chamados';
 
 describe('chamados de manutenção', () => {
+  it('link da empresa usa o domínio próprio e preserva seu código fixo', () => {
+    assert.equal(portalUrl('abc123'), 'https://invexgestor.site/chamados/abc123');
+  });
+
+  it('QR da máquina usa o mesmo domínio próprio', () => {
+    const token = '3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b';
+    assert.equal(machineQrUrl(token), `https://invexgestor.site/m/${token}`);
+    assert.equal(parseMachineQr(machineQrUrl(token)), token);
+  });
+
   it('chamado novo só pode ser aceito ou recusado', () => {
     assert.deepEqual(ticketActions('novo', false), ['aceitar', 'recusar']);
   });
