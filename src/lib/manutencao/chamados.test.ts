@@ -2,10 +2,22 @@ import { describe, it } from 'node:test';
 import { strict as assert } from 'node:assert';
 import {
   applyTicketAction, checklistComplete, checklistItems, parseMachineQr, pmocSituacao,
-  PMOC_CHECKLIST_PADRAO, proximaData, ticketActions, portalUrl, machineQrUrl,
+  PMOC_CHECKLIST_PADRAO, proximaData, ticketActions, portalUrl, machineQrUrl, parseTicketOptions,
 } from './chamados';
 
 describe('chamados de manutenção', () => {
+  it('não impõe opções padrão quando nenhuma foi cadastrada', () => {
+    assert.deepEqual(parseTicketOptions('  \n '), []);
+  });
+  it('mantém apenas as opções próprias sem linhas vazias ou repetições', () => {
+    assert.deepEqual(parseTicketOptions(' Inspeção \n\nLimpeza\nInspeção'), ['Inspeção', 'Limpeza']);
+  });
+  it('limita as opções a 30 e cada nome a 2 até 120 caracteres', () => {
+    assert.throws(() => parseTicketOptions('a'));
+    assert.throws(() => parseTicketOptions('x'.repeat(121)));
+    assert.throws(() => parseTicketOptions(Array.from({ length: 31 }, (_, i) => `Opção ${i}`).join('\n')));
+    assert.equal(parseTicketOptions('x'.repeat(120)).length, 1);
+  });
   it('link da empresa usa o domínio próprio e preserva seu código fixo', () => {
     assert.equal(portalUrl('abc123'), 'https://invexgestor.site/chamados/abc123');
   });

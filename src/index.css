@@ -621,6 +621,9 @@ All colors MUST be HSL.
 .fitness-theme input { font-size: 16px; }
 .fitness-theme .fitness-focus-load { font-size: 32px; }
 .fitness-theme .fitness-health-nav { letter-spacing: 0; }
+/* Amarelo dos chamados, isolado dos demais avisos do sistema. */
+.maintenance-ticket-active { --warning: 48 96% 30%; --warning-light: 48 100% 95%; }
+.dark .maintenance-ticket-active { --warning: 48 96% 70%; --warning-light: 48 70% 15%; }
 @media (prefers-reduced-motion: reduce) {
   .fitness-popup { animation: none !important; }
 }

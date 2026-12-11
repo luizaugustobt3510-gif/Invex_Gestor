@@ -9,11 +9,11 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { supabase } from '@/integrations/supabase/client';
 import { InvexLogo } from '@/components/InvexLogo';
-import { parseMachineQr, PROBLEMAS_COMUNS, TICKET_STATUS_LABEL, VISITA_LABEL, type TicketStatus } from '@/lib/manutencao/chamados';
+import { parseMachineQr, TICKET_STATUS_CLASS, TICKET_CARD_CLASS, TICKET_STATUS_LABEL, VISITA_LABEL, type TicketStatus } from '@/lib/manutencao/chamados';
 import { CheckCircle2, ClipboardCheck, Loader2, Plus, ShieldX } from 'lucide-react';
 
 interface PortalMachine { id: string; tag: string; nome: string; local: string }
-interface PortalInfo { cliente: string; prestadora: string; maquina: PortalMachine | null; maquinas: PortalMachine[] }
+interface PortalInfo { cliente: string; prestadora: string; maquina: PortalMachine | null; maquinas: PortalMachine[]; opcoes?: string[] }
 interface PortalTicket {
   codigo: number; status: TicketStatus; arquivado: boolean; problema: string; tipo_visita: string | null; visita_em: string | null;
   tecnico: string | null; criado_em: string; maquina: string | null;
@@ -28,10 +28,6 @@ const STATUS_HINT: Record<TicketStatus, string> = {
   pendente_retorno: 'O técnico vai retornar.',
   concluido: 'Serviço concluído.',
   recusado: 'O chamado não foi aceito.',
-};
-const STATUS_CLS: Record<TicketStatus, string> = {
-  novo: 'bg-warning-light text-warning', aceito: 'bg-primary/10 text-primary', em_atendimento: 'bg-primary/10 text-primary',
-  pendente_retorno: 'bg-warning-light text-warning', concluido: 'bg-success-light text-success', recusado: 'bg-destructive/10 text-destructive',
 };
 
 /** Chamados sem login: aberto pelo link da empresa (/chamados/:token) ou pelo QR da máquina (/m/:qr). */
@@ -94,8 +90,7 @@ export default function PortalChamados() {
     e.preventDefault();
     setError('');
     if (who.nome.trim().length < 2 || !who.setor.trim()) { setError('Informe seu nome e setor.'); return; }
-    if (!problema) { setError('Escolha o problema.'); return; }
-    if (problema === 'Outro' && !descricao.trim()) { setError('Descreva o problema.'); return; }
+    if (problema.trim().length < 2) { setError('Informe o problema.'); return; }
     setSending(true);
     const { data, error: err } = await supabase.rpc('maintenance_portal_open_ticket', {
       _token: qr ? null : token, _qr: qr, _nome: who.nome, _setor: who.setor,
@@ -149,13 +144,13 @@ export default function PortalChamados() {
             )}
 
             {tickets.map(t => (
-              <Card key={t.codigo}><CardContent className="p-4 space-y-3">
+              <Card key={t.codigo} className={TICKET_CARD_CLASS[t.status]}><CardContent className="p-4 space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="font-semibold"><span className="font-mono text-muted-foreground mr-1">#{t.codigo}</span>{t.problema}</p>
                     {t.maquina && <p className="text-xs text-muted-foreground truncate">{t.maquina}</p>}
                   </div>
-                  <span className={`text-xs font-medium rounded-full px-2 py-0.5 shrink-0 ${STATUS_CLS[t.status]}`}>{TICKET_STATUS_LABEL[t.status]}</span>
+                  <span className={`text-xs font-medium rounded-full px-2 py-0.5 shrink-0 ${TICKET_STATUS_CLASS[t.status]}`}>{TICKET_STATUS_LABEL[t.status]}</span>
                 </div>
                 <p className="text-sm">
                   {STATUS_HINT[t.status]}
@@ -205,17 +200,17 @@ export default function PortalChamados() {
                       </Select></div>
                   )}
                   <div>
-                    <Label>O que está acontecendo?</Label>
-                    <div className="grid grid-cols-2 gap-2 mt-1">
-                      {PROBLEMAS_COMUNS.map(p => (
+                    <Label htmlFor={info.opcoes?.length ? undefined : 'pc-problema'}>O que está acontecendo?</Label>
+                    {info.opcoes?.length ? <div className="grid grid-cols-2 gap-2 mt-1">
+                      {info.opcoes.map(p => (
                         <button key={p} type="button" aria-pressed={problema === p} onClick={() => setProblema(p)}
                           className={`min-h-11 rounded-md border px-2 text-sm transition-colors ${problema === p ? 'bg-primary text-primary-foreground border-primary' : 'bg-background hover:bg-muted'}`}>
                           {p}
                         </button>
                       ))}
-                    </div>
+                    </div> : <Input id="pc-problema" value={problema} onChange={e => setProblema(e.target.value)} maxLength={120} className="text-base" />}
                   </div>
-                  <div><Label htmlFor="pc-desc">Detalhes {problema === 'Outro' ? '' : '(opcional)'}</Label>
+                  <div><Label htmlFor="pc-desc">Detalhes (opcional)</Label>
                     <Textarea id="pc-desc" rows={3} value={descricao} onChange={e => setDescricao(e.target.value)} maxLength={1000} className="text-base" /></div>
                   {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
                   <Button type="submit" className="w-full h-12 text-base" disabled={sending}>{sending ? 'Enviando...' : 'Abrir chamado'}</Button>

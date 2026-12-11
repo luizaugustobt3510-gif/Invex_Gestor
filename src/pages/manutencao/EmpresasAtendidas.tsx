@@ -19,10 +19,10 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useMaintClients, useMaintMachines, type MaintClient } from '@/hooks/useManutencao';
-import { PMOC_CHECKLIST_PADRAO, checklistItems, portalUrl } from '@/lib/manutencao/chamados';
+import { PMOC_CHECKLIST_PADRAO, checklistItems, portalUrl, parseTicketOptions } from '@/lib/manutencao/chamados';
 import { Building2, Copy, Link2, Pencil, Plus, QrCode, RefreshCw, Trash2, AirVent } from 'lucide-react';
 
-const emptyForm = { nome: '', responsavel: '', telefone: '', endereco: '', pmoc_responsavel_tecnico: '', pmoc_periodicidade_dias: '30', checklist: '' };
+const emptyForm = { nome: '', responsavel: '', telefone: '', endereco: '', pmoc_responsavel_tecnico: '', pmoc_periodicidade_dias: '30', checklist: '', ticketOptions: '' };
 
 const EmpresasAtendidas = () => {
   const { user } = useAuth();
@@ -46,6 +46,7 @@ const EmpresasAtendidas = () => {
       pmoc_responsavel_tecnico: c.pmoc_responsavel_tecnico || '',
       pmoc_periodicidade_dias: String(c.pmoc_periodicidade_dias),
       checklist: Array.isArray(c.pmoc_checklist) ? (c.pmoc_checklist as string[]).join('\n') : '',
+      ticketOptions: (c.ticket_options || []).join('\n'),
     });
   };
 
@@ -54,6 +55,9 @@ const EmpresasAtendidas = () => {
       toast({ title: 'Informe o nome da empresa', variant: 'destructive' }); return;
     }
     const custom = form.checklist.split('\n').map(l => l.trim()).filter(Boolean);
+    let ticketOptions: string[];
+    try { ticketOptions = parseTicketOptions(form.ticketOptions); }
+    catch (e) { toast({ title: (e as Error).message, variant: 'destructive' }); return; }
     const payload = {
       nome: form.nome.trim(),
       responsavel: form.responsavel.trim() || null,
@@ -62,6 +66,7 @@ const EmpresasAtendidas = () => {
       pmoc_responsavel_tecnico: form.pmoc_responsavel_tecnico.trim() || null,
       pmoc_periodicidade_dias: Math.max(1, parseInt(form.pmoc_periodicidade_dias) || 30),
       pmoc_checklist: custom.length > 0 ? custom : null,
+      ticket_options: ticketOptions,
     };
     setSaving(true);
     const { error } = editing === 'new'
@@ -155,6 +160,7 @@ const EmpresasAtendidas = () => {
                       </div>
                     </div>
                     <div className="flex items-center gap-2 flex-wrap text-xs">
+                      <Badge variant="secondary">{c.ticket_options?.length || 0} opções de chamado</Badge>
                       <Badge variant="secondary"><AirVent className="w-3 h-3 mr-1" /> {total} {total === 1 ? 'máquina' : 'máquinas'}</Badge>
                       <Badge variant="secondary">PMOC a cada {c.pmoc_periodicidade_dias} dias</Badge>
                     </div>
@@ -191,8 +197,8 @@ const EmpresasAtendidas = () => {
             <DialogDescription>Dados da empresa e do plano de PMOC dela.</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
-            <div><Label>Nome da empresa *</Label>
-              <Input value={form.nome} onChange={e => setForm({ ...form, nome: e.target.value })} maxLength={120} className="text-base" /></div>
+            <div><Label htmlFor="maint-client-name">Nome da empresa *</Label>
+              <Input id="maint-client-name" value={form.nome} onChange={e => setForm({ ...form, nome: e.target.value })} maxLength={120} className="text-base" /></div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div><Label>Responsável</Label>
                 <Input value={form.responsavel} onChange={e => setForm({ ...form, responsavel: e.target.value })} maxLength={120} className="text-base" /></div>
@@ -201,6 +207,11 @@ const EmpresasAtendidas = () => {
             </div>
             <div><Label>Endereço</Label>
               <Input value={form.endereco} onChange={e => setForm({ ...form, endereco: e.target.value })} maxLength={200} className="text-base" /></div>
+            <div className="border-t pt-3 space-y-2">
+              <Label htmlFor="ticket-options">Opções de chamados (uma por linha)</Label>
+              <Textarea id="ticket-options" rows={5} value={form.ticketOptions} onChange={e => setForm({ ...form, ticketOptions: e.target.value })} className="text-base" />
+              <p className="text-xs text-muted-foreground">Cadastre até 30 opções para o link e o QR desta empresa. Sem opções cadastradas, a pessoa digita o problema. Não há lista padrão.</p>
+            </div>
             <div className="border-t pt-3 space-y-3">
               <p className="text-sm font-semibold">Plano de PMOC</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

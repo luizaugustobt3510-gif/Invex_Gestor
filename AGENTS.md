@@ -30,3 +30,4 @@
 - PMOC signatures are written only by `pmoc_sign` (one signature row for one or many records) and signed `pmoc_records` are read-only by policy; ticket status rules live in `src/lib/manutencao/chamados.ts` and the timeline is written by a database trigger; this keeps signed records and ticket history tamper-proof.
 - Ticket and PMOC alerts come only from `buildManutencaoAlerts` in `src/lib/manutencao/alertas.ts`, consumed by both the Manutenção dashboard and the company dashboard; this keeps the two panels showing the same counts.
 - Shared maintenance portal links and machine QR URLs use the single public origin in `src/lib/manutencao/chamados.ts`, never the browser origin; this prevents preview-only addresses from reaching customers.
+- Ticket colors share maps in `chamados.ts`; custom problems live in `maintenance_clients.ticket_options` and reach visitors only via the token-checked portal RPC, keeping company isolation.

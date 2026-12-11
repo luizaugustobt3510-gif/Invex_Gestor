@@ -83,6 +83,9 @@
 - [x] Verificar navegação e treino no celular
 
 ## Manutenção: chamados e PMOC
+- [x] Cores por situação no painel e no acompanhamento do chamado
+- [x] Cadastro de opções próprias de problemas por empresa atendida, sem opções padrão
+- [x] Testar configuração e exibição no portal
 - [x] Banco: empresas atendidas, máquinas, chamados, PMOC e assinaturas
 - [x] Empresas atendidas com link exclusivo de chamados
 - [x] Máquinas com etiqueta QR e histórico

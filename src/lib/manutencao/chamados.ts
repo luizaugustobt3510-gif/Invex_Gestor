@@ -28,15 +28,30 @@ export const VISITA_LABEL: Record<string, string> = {
   retorno: 'Retorno',
 };
 
-export const PROBLEMAS_COMUNS = [
-  'Não está gelando',
-  'Pingando água',
-  'Barulho excessivo',
-  'Não liga',
-  'Mau cheiro',
-  'Controle não funciona',
-  'Outro',
-];
+export const TICKET_STATUS_CLASS: Record<TicketStatus, string> = {
+  novo: 'bg-destructive/10 text-destructive',
+  aceito: 'maintenance-ticket-active bg-warning-light text-warning',
+  em_atendimento: 'maintenance-ticket-active bg-warning-light text-warning',
+  pendente_retorno: 'maintenance-ticket-active bg-warning-light text-warning',
+  concluido: 'bg-success-light text-success',
+  recusado: 'bg-destructive/10 text-destructive',
+};
+export const TICKET_CARD_CLASS: Record<TicketStatus, string> = {
+  novo: 'border-destructive/40 bg-destructive/5',
+  aceito: 'maintenance-ticket-active border-warning/40 bg-warning-light/50',
+  em_atendimento: 'maintenance-ticket-active border-warning/40 bg-warning-light/50',
+  pendente_retorno: 'maintenance-ticket-active border-warning/40 bg-warning-light/50',
+  concluido: 'border-success/40 bg-success-light/50',
+  recusado: 'border-destructive/40 bg-destructive/5',
+};
+
+/** Lista própria, sem opções padrão; linhas vazias e repetições são removidas. */
+export function parseTicketOptions(text: string): string[] {
+  const options = Array.from(new Set(text.split('\n').map(s => s.trim()).filter(Boolean)));
+  if (options.length > 30) throw new Error('Cadastre no máximo 30 opções de chamado.');
+  if (options.some(s => s.length < 2 || s.length > 120)) throw new Error('Cada opção deve ter entre 2 e 120 caracteres.');
+  return options;
+}
 
 /** Ações disponíveis para um chamado conforme a situação atual. */
 export function ticketActions(status: TicketStatus, arquivado: boolean): TicketAction[] {

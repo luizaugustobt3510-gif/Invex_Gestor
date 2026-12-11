@@ -2904,6 +2904,7 @@ export type Database = {
           portal_token: string
           responsavel: string | null
           telefone: string | null
+          ticket_options: string[]
           updated_at: string
         }
         ComputedFields: never
@@ -2920,6 +2921,7 @@ export type Database = {
           portal_token?: string
           responsavel?: string | null
           telefone?: string | null
+          ticket_options?: string[]
           updated_at?: string
         }
         Update: {
@@ -2935,6 +2937,7 @@ export type Database = {
           portal_token?: string
           responsavel?: string | null
           telefone?: string | null
+          ticket_options?: string[]
           updated_at?: string
         }
         Relationships: [

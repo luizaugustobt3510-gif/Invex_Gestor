@@ -17,7 +17,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useMaintClients, useMaintMachines, fmtDateTime, type MaintTicket } from '@/hooks/useManutencao';
 import {
   applyTicketAction, ticketActions, TICKET_ACTION_LABEL, TICKET_STATUS_LABEL, VISITA_LABEL,
-  type TicketAction, type TicketStatus,
+  type TicketAction, type TicketStatus, TICKET_STATUS_CLASS, TICKET_CARD_CLASS,
 } from '@/lib/manutencao/chamados';
 import { Archive, Bell, CalendarClock, ClipboardCheck, Clock, MapPin, User, Wrench } from 'lucide-react';
 
@@ -33,14 +33,6 @@ const abaOf = (t: MaintTicket): Aba =>
     : t.status === 'novo' ? 'novos'
       : t.status === 'concluido' || t.status === 'recusado' ? 'encerrados' : 'andamento';
 
-const STATUS_CLS: Record<TicketStatus, string> = {
-  novo: 'bg-warning-light text-warning',
-  aceito: 'bg-primary/10 text-primary',
-  em_atendimento: 'bg-primary/10 text-primary',
-  pendente_retorno: 'bg-warning-light text-warning',
-  concluido: 'bg-success-light text-success',
-  recusado: 'bg-destructive/10 text-destructive',
-};
 const ACTION_VARIANT: Partial<Record<TicketAction, 'default' | 'outline' | 'destructive'>> = {
   aceitar: 'default', iniciar: 'default', concluir: 'default', agendar_retorno: 'default', recusar: 'destructive',
 };
@@ -173,6 +165,11 @@ const Chamados = () => {
           </TabsList>
         </Tabs>
 
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <p className="text-xs text-muted-foreground">Vermelho: aguardando aceite · Amarelo: atendimento / retorno · Verde: concluído</p>
+          <Button asChild variant="outline" size="sm"><Link to="/manutencao/empresas">Configurar opções de chamados</Link></Button>
+        </div>
+
         {clients.length === 0 && !isLoading ? (
           <Card><CardContent className="py-10 text-center space-y-3">
             <p className="font-medium">Cadastre uma empresa para gerar o link de chamados</p>
@@ -188,7 +185,7 @@ const Chamados = () => {
               const machine = machineOf(t.machine_id);
               const status = t.status as TicketStatus;
               return (
-                <Card key={t.id}>
+                <Card key={t.id} className={TICKET_CARD_CLASS[status]}>
                   <CardContent className="p-4 space-y-3">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
@@ -198,7 +195,7 @@ const Chamados = () => {
                         <p className="text-xs text-muted-foreground">{clientName(t.client_id)}</p>
                       </div>
                       <div className="flex flex-col items-end gap-1 shrink-0">
-                        <span className={`text-xs font-medium rounded-full px-2 py-0.5 ${STATUS_CLS[status]}`}>{TICKET_STATUS_LABEL[status]}</span>
+                        <span className={`text-xs font-medium rounded-full px-2 py-0.5 ${TICKET_STATUS_CLASS[status]}`}>{TICKET_STATUS_LABEL[status]}</span>
                         {t.tipo_visita && <Badge variant="secondary">{VISITA_LABEL[t.tipo_visita]}</Badge>}
                       </div>
                     </div>
