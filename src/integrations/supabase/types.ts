@@ -2890,6 +2890,63 @@ export type Database = {
           },
         ]
       }
+      maintenance_clients: {
+        Row: {
+          company_id: string
+          created_at: string
+          endereco: string | null
+          id: string
+          nome: string
+          pmoc_checklist: Json | null
+          pmoc_periodicidade_dias: number
+          pmoc_responsavel_tecnico: string | null
+          portal_ativo: boolean
+          portal_token: string
+          responsavel: string | null
+          telefone: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          created_at?: string
+          endereco?: string | null
+          id?: string
+          nome: string
+          pmoc_checklist?: Json | null
+          pmoc_periodicidade_dias?: number
+          pmoc_responsavel_tecnico?: string | null
+          portal_ativo?: boolean
+          portal_token?: string
+          responsavel?: string | null
+          telefone?: string | null
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          endereco?: string | null
+          id?: string
+          nome?: string
+          pmoc_checklist?: Json | null
+          pmoc_periodicidade_dias?: number
+          pmoc_responsavel_tecnico?: string | null
+          portal_ativo?: boolean
+          portal_token?: string
+          responsavel?: string | null
+          telefone?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "maintenance_clients_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       maintenance_history: {
         Row: {
           arquivo_url: string | null
@@ -2947,6 +3004,82 @@ export type Database = {
             columns: ["maintenance_record_id"]
             isOneToOne: false
             referencedRelation: "maintenance_records"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      maintenance_machines: {
+        Row: {
+          ativo: boolean
+          capacidade_btu: number | null
+          client_id: string
+          company_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          local: string | null
+          marca: string | null
+          modelo: string | null
+          nome: string
+          observacoes: string | null
+          qr_token: string
+          setor: string | null
+          tag: string
+          tipo: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          capacidade_btu?: number | null
+          client_id: string
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          local?: string | null
+          marca?: string | null
+          modelo?: string | null
+          nome: string
+          observacoes?: string | null
+          qr_token?: string
+          setor?: string | null
+          tag: string
+          tipo?: string
+          updated_at?: string
+        }
+        Update: {
+          ativo?: boolean
+          capacidade_btu?: number | null
+          client_id?: string
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          local?: string | null
+          marca?: string | null
+          modelo?: string | null
+          nome?: string
+          observacoes?: string | null
+          qr_token?: string
+          setor?: string | null
+          tag?: string
+          tipo?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "maintenance_machines_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "maintenance_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "maintenance_machines_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
             referencedColumns: ["id"]
           },
         ]
@@ -3092,6 +3225,199 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      maintenance_signatures: {
+        Row: {
+          client_id: string
+          company_id: string
+          created_at: string
+          created_by: string | null
+          created_by_nome: string | null
+          id: string
+          image_data: string
+          signer_cargo: string | null
+          signer_nome: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          created_by_nome?: string | null
+          id?: string
+          image_data: string
+          signer_cargo?: string | null
+          signer_nome: string
+        }
+        Update: {
+          client_id?: string
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          created_by_nome?: string | null
+          id?: string
+          image_data?: string
+          signer_cargo?: string | null
+          signer_nome?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "maintenance_signatures_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "maintenance_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "maintenance_signatures_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      maintenance_ticket_events: {
+        Row: {
+          autor_nome: string | null
+          company_id: string
+          created_at: string
+          id: string
+          mensagem: string | null
+          status: string
+          ticket_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          autor_nome?: string | null
+          company_id: string
+          created_at?: string
+          id?: string
+          mensagem?: string | null
+          status: string
+          ticket_id: string
+        }
+        Update: {
+          autor_nome?: string | null
+          company_id?: string
+          created_at?: string
+          id?: string
+          mensagem?: string | null
+          status?: string
+          ticket_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "maintenance_ticket_events_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "maintenance_ticket_events_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "maintenance_tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      maintenance_tickets: {
+        Row: {
+          arquivado: boolean
+          atualizado_por_nome: string | null
+          client_id: string
+          codigo: number
+          company_id: string
+          concluido_em: string | null
+          created_at: string
+          descricao: string | null
+          id: string
+          machine_id: string | null
+          origem: string
+          problema: string
+          resposta: string | null
+          solicitante_nome: string
+          solicitante_setor: string
+          status: string
+          tecnico_nome: string | null
+          tipo_visita: string | null
+          tracking_token: string
+          updated_at: string
+          visita_em: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          arquivado?: boolean
+          atualizado_por_nome?: string | null
+          client_id: string
+          codigo?: number
+          company_id: string
+          concluido_em?: string | null
+          created_at?: string
+          descricao?: string | null
+          id?: string
+          machine_id?: string | null
+          origem?: string
+          problema: string
+          resposta?: string | null
+          solicitante_nome: string
+          solicitante_setor: string
+          status?: string
+          tecnico_nome?: string | null
+          tipo_visita?: string | null
+          tracking_token?: string
+          updated_at?: string
+          visita_em?: string | null
+        }
+        Update: {
+          arquivado?: boolean
+          atualizado_por_nome?: string | null
+          client_id?: string
+          codigo?: number
+          company_id?: string
+          concluido_em?: string | null
+          created_at?: string
+          descricao?: string | null
+          id?: string
+          machine_id?: string | null
+          origem?: string
+          problema?: string
+          resposta?: string | null
+          solicitante_nome?: string
+          solicitante_setor?: string
+          status?: string
+          tecnico_nome?: string | null
+          tipo_visita?: string | null
+          tracking_token?: string
+          updated_at?: string
+          visita_em?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "maintenance_tickets_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "maintenance_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "maintenance_tickets_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "maintenance_tickets_machine_id_fkey"
+            columns: ["machine_id"]
+            isOneToOne: false
+            referencedRelation: "maintenance_machines"
             referencedColumns: ["id"]
           },
         ]
@@ -4244,6 +4570,94 @@ export type Database = {
             columns: ["person_id"]
             isOneToOne: false
             referencedRelation: "personal_people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pmoc_records: {
+        Row: {
+          checklist: NonNullable<Json>
+          client_id: string
+          company_id: string
+          created_at: string
+          executado_em: string
+          id: string
+          machine_id: string
+          observacoes: string | null
+          proxima_data: string | null
+          signature_id: string | null
+          tecnico_id: string | null
+          tecnico_nome: string
+          ticket_id: string | null
+          tipo: string
+        }
+        ComputedFields: never
+        Insert: {
+          checklist?: NonNullable<Json>
+          client_id: string
+          company_id: string
+          created_at?: string
+          executado_em?: string
+          id?: string
+          machine_id: string
+          observacoes?: string | null
+          proxima_data?: string | null
+          signature_id?: string | null
+          tecnico_id?: string | null
+          tecnico_nome: string
+          ticket_id?: string | null
+          tipo?: string
+        }
+        Update: {
+          checklist?: NonNullable<Json>
+          client_id?: string
+          company_id?: string
+          created_at?: string
+          executado_em?: string
+          id?: string
+          machine_id?: string
+          observacoes?: string | null
+          proxima_data?: string | null
+          signature_id?: string | null
+          tecnico_id?: string | null
+          tecnico_nome?: string
+          ticket_id?: string | null
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pmoc_records_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "maintenance_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pmoc_records_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pmoc_records_machine_id_fkey"
+            columns: ["machine_id"]
+            isOneToOne: false
+            referencedRelation: "maintenance_machines"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pmoc_records_signature_id_fkey"
+            columns: ["signature_id"]
+            isOneToOne: false
+            referencedRelation: "maintenance_signatures"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pmoc_records_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "maintenance_tickets"
             referencedColumns: ["id"]
           },
         ]
@@ -6555,6 +6969,27 @@ export type Database = {
         Returns: boolean
       }
       is_super_admin: { Args: { _user_id: string }; Returns: boolean }
+      maintenance_portal_client: {
+        Args: { _qr: string; _token: string }
+        Returns: string
+      }
+      maintenance_portal_info: {
+        Args: { _qr?: string; _token?: string }
+        Returns: Json
+      }
+      maintenance_portal_open_ticket: {
+        Args: {
+          _descricao: string
+          _machine_id: string
+          _nome: string
+          _problema: string
+          _qr: string
+          _setor: string
+          _token: string
+        }
+        Returns: Json
+      }
+      maintenance_portal_ticket: { Args: { _tracking: string }; Returns: Json }
       module_is_switched_off: {
         Args: { _company_id: string; _module_key: string; _user_id: string }
         Returns: boolean
@@ -6572,6 +7007,15 @@ export type Database = {
       }
       personal_verified_email: {
         Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      pmoc_sign: {
+        Args: {
+          _cargo: string
+          _image: string
+          _nome: string
+          _record_ids: string[]
+        }
         Returns: string
       }
       register_product_lot: {

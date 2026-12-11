@@ -120,10 +120,13 @@ export const MODULES_CATALOG: ModuleDef[] = [
   {
     key: 'manutencao',
     label: 'Manutenção',
-    description: 'Cadastro, listagem e ordens de serviço de manutenção.',
+    description: 'Chamados, PMOC, máquinas com QR, cadastro e ordens de serviço de manutenção.',
     route: '/manutencao',
     submodules: [
       { key: 'manutencao.dashboard', label: 'Dashboard' },
+      { key: 'manutencao.chamados', label: 'Chamados' },
+      { key: 'manutencao.pmoc', label: 'PMOC' },
+      { key: 'manutencao.maquinas', label: 'Máquinas e empresas atendidas' },
       { key: 'manutencao.cadastro', label: 'Cadastro' },
       { key: 'manutencao.listagem', label: 'Listagem' },
       { key: 'manutencao.os', label: 'Ordens de Serviço' },

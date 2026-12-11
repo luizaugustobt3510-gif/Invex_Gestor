@@ -81,3 +81,12 @@
 - [x] Histórico com período por datas
 - [x] Treino mais limpo, exercício em janela de foco e Cancelar ao lado de Pausar
 - [x] Verificar navegação e treino no celular
+
+## Manutenção: chamados e PMOC
+- [x] Banco: empresas atendidas, máquinas, chamados, PMOC e assinaturas
+- [x] Empresas atendidas com link exclusivo de chamados
+- [x] Máquinas com etiqueta QR e histórico
+- [x] Portal público de chamados (link da empresa e QR da máquina) com acompanhamento
+- [x] Painel de chamados em tempo real (aceitar, recusar, pendente retorno, arquivar)
+- [x] PMOC: escanear, preencher, assinar individual ou em lote
+- [ ] Foto no chamado aberto pelo link (não incluída nesta primeira versão)

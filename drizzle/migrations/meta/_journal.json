@@ -274,6 +274,27 @@
       "when": 1796393620656,
       "tag": "0038_security_xp_benefits_auth_methods",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797004345683,
+      "tag": "0039_maintenance_tickets_pmoc",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797004473475,
+      "tag": "0040_pmoc_sign_author_name",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797004877679,
+      "tag": "0041_maintenance_chain_guard_fix",
+      "breakpoints": true
     }
   ]
 }

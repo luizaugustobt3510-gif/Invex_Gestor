@@ -120,6 +120,12 @@ import DashboardManutencao from "./pages/manutencao/DashboardManutencao";
 import CadastroManutencao from "./pages/manutencao/CadastroManutencao";
 import ListagemManutencao from "./pages/manutencao/ListagemManutencao";
 import SolicitacaoOS from "./pages/manutencao/SolicitacaoOS";
+import ChamadosManutencao from "./pages/manutencao/Chamados";
+import EmpresasAtendidas from "./pages/manutencao/EmpresasAtendidas";
+import MaquinasManutencao from "./pages/manutencao/Maquinas";
+import PmocManutencao from "./pages/manutencao/Pmoc";
+import PmocPreencher from "./pages/manutencao/PmocPreencher";
+import PortalChamados from "./pages/manutencao/PortalChamados";
 import DashboardBeneficios from "./pages/beneficios/DashboardBeneficios";
 import CadastroBeneficios from "./pages/beneficios/CadastroBeneficios";
 import VinculoBeneficios from "./pages/beneficios/VinculoBeneficios";
@@ -171,6 +177,8 @@ const App = () => (
             <Route path="/privacidade" element={<PublicPolicies kind="privacy" />} />
             <Route path="/reembolso" element={<PublicPolicies kind="refund" />} />
             <Route path="/precos" element={<PublicPricing />} />
+            <Route path="/chamados/:token" element={<PortalChamados />} />
+            <Route path="/m/:qr" element={<PortalChamados />} />
             <Route path="/validar" element={<ValidarReceita />} />
             <Route path="/validar/:codigo" element={<ValidarReceita />} />
             
@@ -327,6 +335,11 @@ const App = () => (
             <Route path="/manutencao/cadastro" element={<RoleProtectedRoute allowedRoles={['admin', 'logistica', 'manutencao']} moduleKey="manutencao"><CadastroManutencao /></RoleProtectedRoute>} />
             <Route path="/manutencao/listagem" element={<RoleProtectedRoute allowedRoles={['admin', 'logistica', 'manutencao', 'solicitante', 'visualizador']} moduleKey="manutencao"><ListagemManutencao /></RoleProtectedRoute>} />
             <Route path="/manutencao/solicitacao-os" element={<RoleProtectedRoute allowedRoles={['admin', 'logistica', 'manutencao', 'solicitante']} moduleKey="manutencao"><SolicitacaoOS /></RoleProtectedRoute>} />
+            <Route path="/manutencao/chamados" element={<RoleProtectedRoute allowedRoles={['admin', 'logistica', 'manutencao']} moduleKey="manutencao"><ChamadosManutencao /></RoleProtectedRoute>} />
+            <Route path="/manutencao/empresas" element={<RoleProtectedRoute allowedRoles={['admin', 'logistica', 'manutencao']} moduleKey="manutencao"><EmpresasAtendidas /></RoleProtectedRoute>} />
+            <Route path="/manutencao/maquinas" element={<RoleProtectedRoute allowedRoles={['admin', 'logistica', 'manutencao']} moduleKey="manutencao"><MaquinasManutencao /></RoleProtectedRoute>} />
+            <Route path="/manutencao/pmoc" element={<RoleProtectedRoute allowedRoles={['admin', 'logistica', 'manutencao']} moduleKey="manutencao"><PmocManutencao /></RoleProtectedRoute>} />
+            <Route path="/manutencao/pmoc/preencher" element={<RoleProtectedRoute allowedRoles={['admin', 'logistica', 'manutencao']} moduleKey="manutencao"><PmocPreencher /></RoleProtectedRoute>} />
 
             {/* === BENEFÍCIOS === */}
             <Route path="/beneficios" element={<RoleProtectedRoute allowedRoles={['admin', 'rh', 'financeiro', 'visualizador']}><DashboardBeneficios /></RoleProtectedRoute>} />
