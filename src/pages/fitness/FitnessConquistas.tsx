@@ -45,7 +45,7 @@ const FitnessConquistas = () => {
 
   return (
     <FitnessLayout>
-      <h1 className="text-2xl font-black mb-1">Conquistas</h1>
+      <h1 className="text-2xl font-bold mb-1">Conquistas</h1>
       <p className="text-sm text-slate-400 mb-4">
         {unlocked.size}/{list.length} desbloqueadas
       </p>

@@ -153,7 +153,7 @@ const FitnessHistorico = () => {
 
   return (
     <FitnessLayout>
-      <h1 className="text-2xl font-black mb-1">Histórico</h1>
+      <h1 className="text-2xl font-bold mb-1">Histórico</h1>
       <div className="grid grid-cols-2 gap-3 mb-4 text-foreground">
         <label className="text-sm min-w-0">De<input aria-label="Data inicial" type="date" value={from} max={to || undefined} onChange={e => setFrom(e.target.value)} className="mt-1 block w-full min-w-0 h-12 rounded-md border border-input bg-background px-2 text-base" /></label>
         <label className="text-sm min-w-0">Até<input aria-label="Data final" type="date" value={to} min={from || undefined} onChange={e => setTo(e.target.value)} className="mt-1 block w-full min-w-0 h-12 rounded-md border border-input bg-background px-2 text-base" /></label>
@@ -187,7 +187,7 @@ const FitnessHistorico = () => {
                 <span className="text-[10px] uppercase tracking-wide text-slate-400">{c.label}</span>
               </div>
               <div className="flex items-baseline gap-1.5">
-                <p className="text-2xl font-black">
+                <p className="text-2xl font-bold">
                   {c.atual.toFixed(c.decimals ?? 1)}
                 </p>
                 <span className="text-xs text-slate-500">{c.unidade}</span>
@@ -203,7 +203,7 @@ const FitnessHistorico = () => {
                   className="h-full transition-all"
                   style={{
                     width: `${pctMeta}%`,
-                    background: 'linear-gradient(90deg, #22d3ee, #e879f9)',
+                    background: 'var(--fit-cta)',
                   }}
                 />
               </div>

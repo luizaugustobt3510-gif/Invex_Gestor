@@ -122,23 +122,8 @@ const FitnessAlimentacao = () => {
 
   return (
     <FitnessLayout>
-      <h1 className="text-2xl font-black mb-1">Alimentação</h1>
+      <h1 className="text-2xl font-bold mb-1">Alimentação</h1>
       <p className="text-sm text-slate-400 mb-4">Siga sua dieta, registre o que comeu e acompanhe calorias e macros do dia</p>
-
-      <Link to="/fitness/emagrecimento" className="block mb-4">
-        <FitnessCard glow="fuchsia" className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-rose-500 to-fuchsia-500 flex items-center justify-center shrink-0">
-            <Flame className="w-6 h-6 text-white" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-base font-bold">Processo de Emagrecimento</p>
-            <p className="text-xs text-slate-400">
-              {meta ? `Meta: ${meta.calorias} kcal · P ${meta.proteinas}g · C ${meta.carboidratos}g · G ${meta.gorduras}g` : 'Calcule sua estimativa inicial'}
-            </p>
-          </div>
-          <ChevronRight className="w-5 h-5 text-slate-500" />
-        </FitnessCard>
-      </Link>
 
       {/* Resumo do dia */}
       <FitnessCard className="mb-4">

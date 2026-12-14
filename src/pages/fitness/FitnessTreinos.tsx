@@ -15,7 +15,8 @@ import {
   ChevronDown, ChevronLeft, ListChecks, Volume2, VolumeX, Minus, Trophy, Clock, Repeat, Layers,
   Route, Gauge, Equal, TrendingDown,
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { MuscleHeatmap } from '@/components/fitness/MuscleHeatmap';
 import { toast } from 'sonner';
 import { playSfx, celebrate, isFitnessMuted, setFitnessMuted } from '@/lib/fitnessFeedback';
 import {
@@ -92,6 +93,8 @@ const daysUntil = (iso?: string | null) => {
 
 const FitnessTreinos = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const autoStartRef = useRef(false);
   const { user } = useAuth();
   const { profile, reload: reloadProfile } = useFitnessProfile();
   const { upsertToday } = useFitnessDailyLog();
@@ -220,6 +223,16 @@ const FitnessTreinos = () => {
     setView('countdown');
   };
 
+  // "Começar treino" da tela Hoje abre a ficha direto, uma única vez
+  const pedido = (location.state as { iniciar?: string } | null)?.iniciar;
+  useEffect(() => {
+    if (!pedido || autoStartRef.current || loading || session) return;
+    autoStartRef.current = true;
+    navigate(location.pathname, { replace: true, state: null });
+    iniciarFicha(pedido);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pedido, loading]);
+
   const finalizarTreino = async (opts?: { endAt?: number; auto?: boolean }) => {
     // Lê do armazenamento: a tela do treino atualiza a sessão por lá
     const session = readSession() ?? sessionState;
@@ -342,102 +355,82 @@ const FitnessTreinos = () => {
 
   return (
     <FitnessLayout>
-      <div className="flex items-center justify-between mb-4">
-        <div>
-          <h1 className="text-2xl font-black">Treinos</h1>
-          <p className="text-xs text-slate-400">Suas fichas e sessões</p>
+      <div className="flex items-center justify-between gap-3 mb-5">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold">Treinos</h1>
+          <p className="text-sm text-muted-foreground">Toque em uma ficha para começar</p>
         </div>
-        <button
-          onClick={criarFicha}
-          className="h-10 px-4 rounded-xl font-semibold text-sm text-slate-900 flex items-center gap-1.5 active:scale-95"
-          style={{ background: 'linear-gradient(90deg, #22d3ee, #e879f9)' }}
-        >
-          <Plus className="w-4 h-4" /> Ficha
+        <button onClick={criarFicha} className="fit-press h-11 px-4 shrink-0 rounded-full border border-border bg-card font-semibold text-sm flex items-center gap-1.5">
+          <Plus className="w-4 h-4" /> Nova ficha
         </button>
       </div>
 
-      <button
-        onClick={() => navigate('/fitness/gerar-treino')}
-        className="w-full mb-4 rounded-2xl p-3 flex items-center gap-3 active:scale-[0.99] border border-fuchsia-500/30"
-        style={{ background: 'linear-gradient(90deg, rgba(34,211,238,0.12), rgba(232,121,249,0.18))' }}
-      >
-        <div className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
-          style={{ background: 'linear-gradient(135deg, #22d3ee, #e879f9)' }}>
-          <Sparkles className="w-5 h-5 text-slate-900" />
-        </div>
-        <div className="flex-1 text-left">
-          <p className="text-sm font-bold text-white">Geração Inteligente</p>
-          <p className="text-[11px] text-slate-300">IA monta sua ficha · ou crie na raça</p>
-        </div>
-        <ChevronRight className="w-5 h-5 text-fuchsia-300" />
-      </button>
-
       {loading ? (
-        <p className="text-center text-cyan-300 py-10">Carregando...</p>
+        <p className="text-center text-muted-foreground py-10">Carregando...</p>
       ) : workouts.length === 0 ? (
         <FitnessCard className="text-center py-10">
-          <Dumbbell className="w-12 h-12 mx-auto text-cyan-400 mb-3" />
-          <p className="text-sm text-slate-300 mb-4">Nenhuma ficha ainda. Crie sua primeira!</p>
-          <button
-            onClick={criarFicha}
-            className="h-11 px-5 rounded-xl font-semibold text-sm text-slate-900"
-            style={{ background: 'linear-gradient(90deg, #22d3ee, #e879f9)' }}
-          >
-            + Criar ficha
-          </button>
+          <Dumbbell className="w-10 h-10 mx-auto text-primary mb-3" />
+          <p className="text-sm text-muted-foreground mb-4">Nenhuma ficha ainda. Crie a primeira!</p>
+          <button onClick={criarFicha} className="fit-cta fit-press h-12 px-6 rounded-2xl font-bold">Criar ficha</button>
         </FitnessCard>
       ) : (
-        <div className="space-y-2.5">
+        <div className="space-y-3">
           {workouts.map(w => {
             const expired = isExpired(w);
             const days = daysUntil(w.expires_at);
             const expiringSoon = !expired && days != null && days <= 10;
+            const hoje = !expired && (w.dias_semana || []).includes(new Date().getDay());
             return (
-              <FitnessCard key={w.id} className="!p-3">
-                <div className="flex items-center gap-3">
-                  <div
-                    className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
-                    style={{ background: `${w.cor || '#22d3ee'}22`, color: w.cor || '#22d3ee' }}
-                  >
-                    <Dumbbell className="w-5 h-5" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-semibold truncate">{w.nome}</p>
-                    <p className="text-[11px] text-slate-400 truncate">
+              <FitnessCard key={w.id} className={`!p-0 overflow-hidden ${hoje ? 'border-primary/40' : ''}`}>
+                <button onClick={() => iniciarFicha(w.id)} disabled={!!expired} aria-label={`Iniciar ${w.nome}`}
+                  className="fit-press w-full p-4 flex items-center gap-3 text-left disabled:opacity-50">
+                  <span className="flex-1 min-w-0">
+                    {hoje && <span className="block text-[11px] font-semibold uppercase tracking-widest text-primary mb-0.5">Hoje</span>}
+                    <span className="block text-lg font-bold break-words leading-tight">{w.nome}</span>
+                    <span className="block text-sm text-muted-foreground truncate mt-0.5">
                       {w.grupo_muscular || 'Sem grupo'}
                       {w.dias_semana?.length
                         ? ` · ${w.dias_semana.map(d => DIAS_SEMANA.find(x => x.v === d)?.l).join(', ')}`
                         : ''}
-                    </p>
-                  </div>
-                  <button onClick={() => { setActiveId(w.id); setView('edit'); }} className="p-2 text-slate-400 hover:text-cyan-300" aria-label="Editar">
-                    <Pencil className="w-4 h-4" />
+                    </span>
+                  </span>
+                  <span className={`h-12 w-12 shrink-0 rounded-full flex items-center justify-center ${hoje ? 'fit-cta' : 'bg-primary/15 text-primary'}`}>
+                    <Play className="w-5 h-5" />
+                  </span>
+                </button>
+                <div className="flex items-center gap-1 px-2 border-t border-border">
+                  <button onClick={() => { setActiveId(w.id); setView('edit'); }} className="fit-press h-11 px-3 rounded-lg text-sm text-muted-foreground flex items-center gap-1.5">
+                    <Pencil className="w-4 h-4" />Editar
                   </button>
-                  <button onClick={() => excluirFicha(w.id)} className="p-2 text-slate-400 hover:text-rose-400" aria-label="Excluir">
-                    <Trash2 className="w-4 h-4" />
+                  <button onClick={() => excluirFicha(w.id)} className="fit-press h-11 px-3 rounded-lg text-sm text-muted-foreground flex items-center gap-1.5">
+                    <Trash2 className="w-4 h-4" />Excluir
                   </button>
-                  <button
-                    onClick={() => iniciarFicha(w.id)}
-                    disabled={!!expired}
-                    className="h-10 px-3 rounded-lg text-xs font-bold text-slate-900 flex items-center gap-1 active:scale-95 disabled:opacity-40"
-                    style={{ background: 'linear-gradient(90deg, #22d3ee, #67e8f9)' }}
-                  >
-                    <Play className="w-3.5 h-3.5" /> Iniciar
-                  </button>
+                  {(expired || expiringSoon) && (
+                    <span className={`ml-auto pr-2 flex items-center gap-1.5 text-xs ${expired ? 'text-destructive' : 'text-muted-foreground'}`}>
+                      <AlertTriangle className="w-3.5 h-3.5" />
+                      {expired
+                        ? <span>Expirada — <button onClick={() => navigate('/fitness/gerar-treino')} className="underline">gerar nova</button></span>
+                        : <span>Expira em {days} dia(s)</span>}
+                    </span>
+                  )}
                 </div>
-                {(expired || expiringSoon) && (
-                  <div className={`mt-2 flex items-center gap-1.5 text-[11px] ${expired ? 'text-rose-400' : 'text-amber-300'}`}>
-                    <AlertTriangle className="w-3.5 h-3.5" />
-                    {expired
-                      ? <span>Ficha expirada — <button onClick={() => navigate('/fitness/gerar-treino')} className="underline">gerar nova</button></span>
-                      : <span>Expira em {days} dia(s)</span>}
-                  </div>
-                )}
               </FitnessCard>
             );
           })}
         </div>
       )}
+
+      <button onClick={() => navigate('/fitness/gerar-treino')}
+        className="fit-press w-full mt-4 rounded-2xl p-4 flex items-center gap-3 border border-border bg-card text-left">
+        <span className="w-11 h-11 rounded-full bg-primary/15 text-primary flex items-center justify-center shrink-0"><Sparkles className="w-5 h-5" /></span>
+        <span className="flex-1 min-w-0">
+          <span className="block font-semibold">Geração inteligente</span>
+          <span className="block text-sm text-muted-foreground">A IA monta sua ficha em segundos</span>
+        </span>
+        <ChevronRight className="w-5 h-5 text-muted-foreground" />
+      </button>
+
+      <div className="mt-4"><MuscleHeatmap /></div>
     </FitnessLayout>
   );
 };
@@ -919,42 +912,29 @@ const SessaoTreino = ({
     <div className="fitness-theme fitness-workout h-[100dvh] flex flex-col overflow-hidden bg-background text-foreground">
       <div className="w-full max-w-lg mx-auto flex flex-col flex-1 min-h-0 px-4">
         {/* Cabeçalho */}
-        <header className="pt-3 shrink-0" style={{ paddingTop: 'calc(12px + env(safe-area-inset-top))' }}>
-          <div className="flex items-center gap-3">
+        <header className="shrink-0" style={{ paddingTop: 'calc(10px + env(safe-area-inset-top))' }}>
+          <div className="flex items-center gap-2">
             <button onClick={onMinimize} aria-label="Minimizar treino" title="Minimizar treino"
-              className="h-11 w-11 shrink-0 rounded-full bg-card border border-border flex items-center justify-center text-muted-foreground active:scale-95 transition">
-              <ChevronDown className="w-5 h-5" />
+              className="h-11 w-11 shrink-0 rounded-full flex items-center justify-center text-muted-foreground active:bg-card active:scale-95 transition">
+              <ChevronDown className="w-6 h-6" />
             </button>
             <div className="flex-1 min-w-0">
-              <h1 className="font-bold truncate leading-tight">{w.nome}</h1>
-              <p className="text-xs text-muted-foreground">Exercício {curIdx + 1} de {exs.length} · {feitos} concluído{feitos === 1 ? '' : 's'}</p>
+              <h1 className="text-sm font-semibold truncate leading-tight">{w.nome}</h1>
+              <p className="text-xs text-muted-foreground">Exercício {curIdx + 1} de {exs.length}</p>
             </div>
-            <div className={`shrink-0 h-11 px-3 rounded-full border flex items-center gap-1.5 tabular-nums font-bold ${pausado ? 'border-border bg-card text-muted-foreground' : 'border-primary/40 bg-primary/10 text-primary'}`}
-              aria-label="Tempo de treino">
-              {pausado ? <Pause className="w-4 h-4" /> : <Timer className="w-4 h-4" />}{fmt(seg)}
-            </div>
+            <button onClick={togglePause} aria-label={pausado ? 'Retomar treino' : 'Pausar treino'} title={pausado ? 'Retomar treino' : 'Pausar treino'}
+              className={`shrink-0 h-11 px-3.5 rounded-full border flex items-center gap-2 font-mono tabular-nums font-bold active:scale-95 transition ${pausado ? 'border-border bg-card text-muted-foreground' : 'border-primary/30 bg-primary/10 text-primary'}`}>
+              {pausado ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}{fmt(seg)}
+            </button>
+            <button onClick={() => setListOpen(true)} aria-label="Exercícios e opções" title="Exercícios e opções"
+              className="h-11 w-11 shrink-0 rounded-full flex items-center justify-center text-muted-foreground active:bg-card active:scale-95 transition">
+              <ListChecks className="w-5 h-5" />
+            </button>
           </div>
-          <div className="flex gap-1 mt-3" role="progressbar" aria-valuemin={0} aria-valuemax={exs.length} aria-valuenow={feitos} aria-label="Progresso do treino">
+          <div className="flex gap-1 mt-2" role="progressbar" aria-valuemin={0} aria-valuemax={exs.length} aria-valuenow={feitos} aria-label="Progresso do treino">
             {exs.map((e, i) => (
-              <span key={e.id} className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${e.feito ? 'bg-primary' : e.pulado ? 'bg-muted-foreground/40' : i === curIdx ? 'bg-primary/40 fw-pulse' : 'bg-muted'}`} />
+              <span key={e.id} className={`h-1 flex-1 rounded-full transition-colors duration-300 ${e.feito ? 'bg-primary' : e.pulado ? 'bg-muted-foreground/40' : i === curIdx ? 'bg-primary/40 fw-pulse' : 'bg-muted'}`} />
             ))}
-          </div>
-          <div className="flex items-center gap-2 mt-3">
-            <button onClick={togglePause} className={`h-11 px-3.5 rounded-full border text-sm font-semibold flex items-center gap-1.5 active:scale-95 transition ${pausado ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border'}`}>
-              {pausado ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}{pausado ? 'Retomar' : 'Pausar'}
-            </button>
-            <button onClick={onCancel} className="h-11 px-3.5 rounded-full border border-border bg-card text-sm font-semibold text-destructive flex items-center gap-1.5 active:scale-95 transition">
-              <X className="w-4 h-4" />Cancelar
-            </button>
-            <span className="flex-1" />
-            <button onClick={() => { setMuted(!muted); setFitnessMuted(!muted); }} aria-label={muted ? 'Ativar sons' : 'Silenciar sons'} title={muted ? 'Ativar sons' : 'Silenciar sons'}
-              className="h-11 w-11 rounded-full border border-border bg-card flex items-center justify-center text-muted-foreground active:scale-95 transition">
-              {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-            </button>
-            <button onClick={() => setListOpen(true)} aria-label="Ver exercícios" title="Ver exercícios"
-              className="h-11 w-11 rounded-full border border-border bg-card flex items-center justify-center text-muted-foreground active:scale-95 transition">
-              <ListChecks className="w-4 h-4" />
-            </button>
           </div>
         </header>
 
@@ -1009,7 +989,7 @@ const SessaoTreino = ({
             {restJustEnded && (
               <div className="fw-pop shrink-0 rounded-xl bg-primary/15 border border-primary/40 text-primary text-sm font-semibold text-center py-2">Descanso concluído — bora!</div>
             )}
-            <div className="relative flex-1 basis-40 min-h-[120px] max-h-[300px] rounded-2xl overflow-hidden bg-card border border-border">
+            <div className="relative flex-1 basis-40 min-h-[120px] max-h-[380px] rounded-2xl overflow-hidden bg-card border border-border">
               {img
                 ? <img src={img} alt={current.nome} className="absolute inset-0 w-full h-full object-cover" />
                 : <div className="absolute inset-0 flex items-center justify-center text-primary/60"><Dumbbell className="w-16 h-16" /></div>}
@@ -1024,36 +1004,36 @@ const SessaoTreino = ({
               )}
               <div className="absolute bottom-0 inset-x-0 p-4">
                 <p className="text-[11px] uppercase tracking-widest text-primary font-semibold">{grupo}</p>
-                <h2 className="text-2xl font-black leading-tight break-words">{current.nome}</h2>
+                <h2 className="text-2xl font-bold leading-tight break-words">{current.nome}</h2>
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 shrink-0">
+            <div className="flex flex-wrap justify-center gap-1.5 shrink-0">
               {indicators.map(({ icon: Icon, label, value }) => (
-                <div key={label} className="rounded-xl bg-card border border-border px-2 py-2.5 text-center min-w-0">
-                  <Icon className="w-4 h-4 mx-auto text-primary" />
-                  <p className="text-lg font-black tabular-nums leading-tight mt-1 truncate">{value}</p>
-                  <p className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</p>
-                </div>
+                <span key={label} className="h-9 max-w-full px-3 rounded-full bg-card border border-border text-sm flex items-center gap-1.5 min-w-0">
+                  <Icon className="w-3.5 h-3.5 shrink-0 text-primary" />
+                  <span className="font-bold tabular-nums truncate">{value}</span>
+                  <span className="text-xs text-muted-foreground">{label.toLowerCase()}</span>
+                </span>
               ))}
             </div>
 
             {current.tipo === 'musculacao' && (
-              <div className="shrink-0 rounded-2xl bg-card border border-border p-3">
-                <div className="flex items-center justify-between text-xs text-muted-foreground mb-2">
-                  <label htmlFor="focus-load" className="uppercase tracking-wide font-semibold">Carga (kg)</label>
-                  <span>{current.cargaUltima != null ? `Treino anterior: ${current.cargaUltima} kg` : 'Sem registro anterior'}</span>
-                </div>
-                <div className="flex items-center gap-3">
+              <div className="shrink-0 pt-1">
+                <div className="flex items-center justify-center gap-4">
                   <button aria-label="Diminuir carga" onClick={() => setCargaReal(current.id, String(Math.max(0, cargaNum - 2.5)))}
-                    className="h-14 w-14 shrink-0 rounded-2xl bg-muted border border-border flex items-center justify-center active:scale-90 transition"><Minus className="w-6 h-6" /></button>
-                  <input id="focus-load" inputMode="decimal" value={current.cargaReal || ''} onChange={e => setCargaReal(current.id, e.target.value)} placeholder="0"
-                    className="fitness-focus-load flex-1 min-w-0 h-14 rounded-2xl bg-background border border-border text-center font-black tabular-nums text-primary focus:outline-none focus:border-primary" />
+                    className="h-14 w-14 shrink-0 rounded-full bg-card border border-border flex items-center justify-center active:scale-90 transition"><Minus className="w-6 h-6" /></button>
+                  <div className="text-center min-w-0">
+                    <input id="focus-load" inputMode="decimal" value={current.cargaReal || ''} onChange={e => setCargaReal(current.id, e.target.value)} placeholder="0"
+                      className="fitness-focus-load w-36 h-14 bg-transparent text-center font-black tabular-nums text-foreground placeholder:text-muted-foreground/50 border-b-2 border-transparent focus:outline-none focus:border-primary" />
+                    <label htmlFor="focus-load" className="block text-[11px] uppercase tracking-widest text-muted-foreground mt-1">Carga (kg)</label>
+                  </div>
                   <button aria-label="Aumentar carga" onClick={() => setCargaReal(current.id, String(cargaNum + 2.5))}
-                    className="h-14 w-14 shrink-0 rounded-2xl bg-primary/15 border border-primary/40 text-primary flex items-center justify-center active:scale-90 transition"><Plus className="w-6 h-6" /></button>
+                    className="h-14 w-14 shrink-0 rounded-full bg-primary/15 border border-primary/40 text-primary flex items-center justify-center active:scale-90 transition"><Plus className="w-6 h-6" /></button>
                 </div>
+                <p className="text-center text-xs text-muted-foreground mt-2">{current.cargaUltima != null ? `Treino anterior: ${current.cargaUltima} kg` : 'Sem registro anterior'}</p>
                 {showSuggestion && (
-                  <button onClick={() => aplicarSugestao(current.id, suggestion as number)} className="mt-2 w-full h-11 rounded-xl border border-primary/30 bg-primary/10 text-primary text-sm font-semibold flex items-center justify-center gap-1.5 active:scale-[0.98] transition">
+                  <button onClick={() => aplicarSugestao(current.id, suggestion as number)} className="mt-2 w-full h-11 rounded-full border border-primary/30 bg-primary/10 text-primary text-sm font-semibold flex items-center justify-center gap-1.5 active:scale-[0.98] transition">
                     <TrendingUp className="w-4 h-4" />Progressão sugerida: usar {suggestion} kg
                   </button>
                 )}
@@ -1063,9 +1043,9 @@ const SessaoTreino = ({
 
           {/* Ações ao alcance do polegar */}
           <footer className="shrink-0 pt-2" style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom))' }}>
-            <button disabled={pausado} onClick={mainAction}
-              className="fw-cta w-full h-14 rounded-2xl font-extrabold uppercase tracking-wide flex items-center justify-center gap-2 active:scale-[0.98] transition disabled:opacity-40">
-              <Check className="w-5 h-5" />{pausado ? 'Treino pausado' : mainLabel}
+            <button onClick={pausado ? togglePause : mainAction}
+              className="fw-cta w-full h-14 rounded-2xl font-extrabold uppercase tracking-wide flex items-center justify-center gap-2 active:scale-[0.98] transition">
+              {pausado ? <Play className="w-5 h-5" /> : <Check className="w-5 h-5" />}{pausado ? 'Retomar treino' : mainLabel}
             </button>
             <div className="grid grid-cols-3 gap-1 mt-1.5">
               <button disabled={curIdx === 0} onClick={() => patch({ currentIndex: curIdx - 1 })} aria-label="Exercício anterior"
@@ -1079,7 +1059,18 @@ const SessaoTreino = ({
         </> : <main className="flex-1 flex items-center justify-center text-muted-foreground">Treino sem exercícios</main>}
       </div>
 
-      <FitnessPopup open={listOpen} onOpenChange={setListOpen} title={`Exercícios · ${feitos}/${exs.length}`} workout>
+      <FitnessPopup open={listOpen} onOpenChange={setListOpen} title={`Treino · ${feitos}/${exs.length} concluídos`} workout>
+        <div className="grid grid-cols-3 gap-2">
+          <button onClick={togglePause} className="min-h-14 rounded-xl border border-border bg-card text-sm font-semibold flex flex-col items-center justify-center gap-1 active:scale-95 transition">
+            {pausado ? <Play className="w-4 h-4 text-primary" /> : <Pause className="w-4 h-4" />}{pausado ? 'Retomar' : 'Pausar'}
+          </button>
+          <button onClick={() => { setMuted(!muted); setFitnessMuted(!muted); }} className="min-h-14 rounded-xl border border-border bg-card text-sm font-semibold flex flex-col items-center justify-center gap-1 active:scale-95 transition">
+            {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}{muted ? 'Ativar som' : 'Silenciar'}
+          </button>
+          <button onClick={() => { setListOpen(false); onCancel(); }} className="min-h-14 rounded-xl border border-border bg-card text-sm font-semibold text-destructive flex flex-col items-center justify-center gap-1 active:scale-95 transition">
+            <X className="w-4 h-4" />Cancelar
+          </button>
+        </div>
         <div className="space-y-1.5">
           {exs.map((ex, index) => {
             const isCur = index === curIdx;
@@ -1122,7 +1113,7 @@ const ResumoTreino = ({ summary, onClose }: { summary: WorkoutSummary; onClose: 
         <div className="text-center">
           <div className="fw-pop mx-auto h-20 w-20 rounded-full bg-primary/15 border border-primary/40 flex items-center justify-center text-primary"><Trophy className="w-10 h-10" /></div>
           <p className="text-xs uppercase tracking-widest text-primary font-semibold mt-4">Treino concluído</p>
-          <h1 className="text-2xl font-black mt-1 break-words">{summary.nome}</h1>
+          <h1 className="text-2xl font-bold mt-1 break-words">{summary.nome}</h1>
           <p className="text-sm text-muted-foreground mt-1">+{summary.xp} XP{summary.pulados ? ` · ${summary.pulados} pulado${summary.pulados === 1 ? '' : 's'}` : ''}</p>
         </div>
         <div className="grid grid-cols-3 gap-2 mt-6">

@@ -8,7 +8,9 @@ import { FITNESS_AVATARS } from './avatars';
 import { useFitnessProfile } from '@/hooks/useFitnessProfile';
 import { useFitnessTheme } from '@/hooks/useFitnessTheme';
 import { supabase } from '@/integrations/supabase/client';
-import { Camera, Save, History, Trophy, ChevronRight, Sun, Moon, Sparkles } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
+import { useNavigate } from 'react-router-dom';
+import { Camera, Save, History, Trophy, ChevronRight, Sun, Moon, Sparkles, LogOut } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface FormState {
@@ -24,6 +26,8 @@ interface FormState {
 
 const FitnessPerfil = () => {
   const { profile, update, loading } = useFitnessProfile();
+  const { logout } = useAuth();
+  const navigate = useNavigate();
   const { theme, setTheme } = useFitnessTheme();
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -101,7 +105,7 @@ const FitnessPerfil = () => {
 
   return (
     <FitnessLayout>
-      <h1 className="text-2xl font-black mb-4">Meu Perfil</h1>
+      <h1 className="text-2xl font-bold mb-4">Meu Perfil</h1>
       <FitnessPlanCard />
 
       <FitnessCard className="mb-4 !p-3">
@@ -237,11 +241,15 @@ const FitnessPerfil = () => {
         disabled={saving}
         className="w-full h-14 rounded-2xl font-black text-slate-900 text-base flex items-center justify-center gap-2 mb-4 active:scale-[0.98] disabled:opacity-60"
         style={{
-          background: 'linear-gradient(90deg, #22d3ee, #e879f9)',
+          background: 'var(--fit-cta)',
           boxShadow: '0 8px 24px rgba(34,211,238,0.25)',
         }}
       >
         <Save className="w-5 h-5" /> {saving ? 'Salvando...' : 'Salvar perfil'}
+      </button>
+      <button onClick={() => { logout(); navigate('/fitness/login'); }}
+        className="fit-press w-full h-12 rounded-2xl border border-border bg-card font-semibold text-destructive flex items-center justify-center gap-2 mb-4">
+        <LogOut className="w-4 h-4" /> Sair da conta
       </button>
     </FitnessLayout>
   );

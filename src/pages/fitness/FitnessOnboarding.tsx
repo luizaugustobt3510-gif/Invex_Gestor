@@ -59,7 +59,7 @@ const FitnessOnboarding = () => {
             <button
               onClick={() => setStep(1)}
               className="w-full h-12 rounded-xl font-bold text-slate-900 flex items-center justify-center gap-2"
-              style={{ background: 'linear-gradient(90deg, #22d3ee, #e879f9)' }}
+              style={{ background: 'var(--fit-cta)' }}
             >
               Próximo <ArrowRight className="w-4 h-4" />
             </button>
@@ -80,7 +80,7 @@ const FitnessOnboarding = () => {
               onClick={finalizar}
               disabled={!mascoteNome.trim()}
               className="w-full h-12 rounded-xl font-bold text-slate-900 flex items-center justify-center gap-2 disabled:opacity-50"
-              style={{ background: 'linear-gradient(90deg, #22d3ee, #e879f9)' }}
+              style={{ background: 'var(--fit-cta)' }}
             >
               Começar minha jornada <ArrowRight className="w-4 h-4" />
             </button>

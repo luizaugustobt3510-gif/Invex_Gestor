@@ -568,40 +568,73 @@ All colors MUST be HSL.
 
 /* Fitness controls and portalled windows share product-scoped semantic tokens. */
 .fitness-theme {
-  --background: 230 30% 5%; --foreground: 210 40% 98%;
-  --card: 225 25% 10%; --card-foreground: 210 40% 98%;
-  --primary: 188 86% 53%; --primary-foreground: 230 30% 5%;
-  --muted: 220 23% 17%; --muted-foreground: 215 20% 70%;
-  --accent: 188 40% 17%; --accent-foreground: 188 85% 80%;
-  --border: 220 20% 25%; --input: 220 20% 25%; --ring: 188 86% 53%;
+  --background: 220 29% 6%; --foreground: 210 30% 96%;
+  --card: 220 22% 9%; --card-foreground: 210 30% 96%;
+  --popover: 220 22% 9%; --popover-foreground: 210 30% 96%;
+  --primary: 188 90% 55%; --primary-foreground: 220 29% 6%;
+  --muted: 220 18% 14%; --muted-foreground: 218 12% 62%;
+  --accent: 188 45% 14%; --accent-foreground: 188 85% 80%;
+  --border: 220 16% 16%; --input: 220 16% 22%; --ring: 188 90% 55%;
+  --fit-ok: 150 85% 58%;
+  --fit-cta: linear-gradient(135deg, hsl(188 90% 55%), hsl(168 82% 52%));
+  --fit-glow: 0 12px 32px -12px hsl(188 90% 55% / 0.55);
+  letter-spacing: 0;
 }
 .fitness-theme.fitness-light {
   --background: 210 40% 98%; --foreground: 222 47% 11%;
   --card: 0 0% 100%; --card-foreground: 222 47% 11%;
+  --popover: 0 0% 100%; --popover-foreground: 222 47% 11%;
   --primary: 192 91% 36%; --primary-foreground: 0 0% 100%;
   --muted: 210 40% 96%; --muted-foreground: 215 16% 40%;
   --accent: 188 70% 94%; --accent-foreground: 192 91% 30%;
   --border: 214 32% 88%; --input: 214 32% 88%;
+  --fit-ok: 152 70% 32%;
+  --fit-cta: linear-gradient(135deg, #22d3ee, #2dd4bf);
+  --fit-glow: 0 12px 28px -14px hsl(192 91% 36% / 0.5);
 }
 .fitness-theme.fitness-neon {
   --background: 258 39% 14%; --foreground: 250 100% 98%;
   --card: 256 38% 22%; --card-foreground: 250 100% 98%;
+  --popover: 256 38% 22%; --popover-foreground: 250 100% 98%;
   --primary: 166 76% 70%; --primary-foreground: 258 39% 14%;
   --muted: 256 35% 26%; --muted-foreground: 253 75% 83%;
   --accent: 166 25% 25%; --accent-foreground: 166 76% 85%;
   --border: 256 28% 40%; --input: 256 28% 40%;
+  --fit-ok: 150 80% 72%;
+  --fit-cta: linear-gradient(135deg, #5eead4, #a5f3fc);
+  --fit-glow: 0 12px 32px -12px hsl(166 76% 70% / 0.5);
 }
-/* Tela de execução de treino: azul-marinho com destaque ciano, igual em qualquer tema escolhido. */
+/* Superfícies antigas (slate/ciano) seguem a mesma paleta fosca do tema. */
+.fitness-theme .bg-slate-900\/70, .fitness-theme .bg-slate-900\/60, .fitness-theme .bg-slate-900\/50,
+.fitness-theme .bg-slate-900\/40, .fitness-theme .bg-slate-900\/30 { background-color: hsl(var(--card)); }
+.fitness-theme .bg-slate-800\/80, .fitness-theme .bg-slate-800\/70, .fitness-theme .bg-slate-800\/60,
+.fitness-theme .bg-slate-800\/40 { background-color: hsl(var(--muted)); }
+.fitness-theme .border-slate-700, .fitness-theme .border-slate-700\/40, .fitness-theme .border-slate-700\/50,
+.fitness-theme .border-slate-700\/60, .fitness-theme .border-slate-800, .fitness-theme .border-slate-800\/60,
+.fitness-theme .border-cyan-500\/20, .fitness-theme .border-cyan-500\/25, .fitness-theme .border-cyan-500\/30 { border-color: hsl(var(--border)); }
+.fitness-theme .fit-cta { background: var(--fit-cta); color: #0b0e14; box-shadow: var(--fit-glow); }
+.fitness-theme .fit-ok { color: hsl(var(--fit-ok)); }
+.fitness-theme .fit-ok-bg { background-color: hsl(var(--fit-ok) / 0.14); border-color: hsl(var(--fit-ok) / 0.35); }
+.fitness-theme .fit-ok-fill { background-color: hsl(var(--fit-ok)); color: #0b0e14; }
+.fitness-theme .fit-press { transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease; }
+.fitness-theme .fit-press:active { transform: scale(0.96); }
+.fitness-theme .fit-rise { animation: fit-rise 0.35s ease-out both; }
+.fitness-theme .fit-bar { transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+.fitness-theme .fit-nav { background: hsl(var(--background) / 0.92); backdrop-filter: blur(14px); padding-bottom: env(safe-area-inset-bottom); }
+@keyframes fit-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .fitness-theme .fit-rise { animation: none; } }
+/* Tela de execução de treino: mesmo grafite com destaque ciano, igual em qualquer tema escolhido. */
 .fitness-theme.fitness-workout {
-  --background: 222 62% 6%; --foreground: 205 60% 97%;
-  --card: 220 52% 11%; --card-foreground: 205 60% 97%;
-  --primary: 186 92% 52%; --primary-foreground: 222 62% 6%;
-  --muted: 219 44% 17%; --muted-foreground: 214 26% 68%;
-  --accent: 190 55% 16%; --accent-foreground: 186 90% 80%;
-  --border: 217 40% 21%; --input: 217 40% 21%; --ring: 186 92% 52%;
-  --popover: 220 52% 11%; --popover-foreground: 205 60% 97%;
-  --fw-gradient: linear-gradient(135deg, hsl(186 92% 52%), hsl(172 80% 48%));
-  --fw-glow: 0 10px 30px -10px hsl(186 92% 52% / 0.55);
+  --background: 220 29% 6%; --foreground: 210 30% 96%;
+  --card: 220 22% 9%; --card-foreground: 210 30% 96%;
+  --primary: 188 90% 55%; --primary-foreground: 220 29% 6%;
+  --muted: 220 18% 14%; --muted-foreground: 218 12% 62%;
+  --accent: 188 45% 14%; --accent-foreground: 188 85% 80%;
+  --border: 220 16% 16%; --input: 220 16% 22%; --ring: 188 90% 55%;
+  --popover: 220 22% 9%; --popover-foreground: 210 30% 96%;
+  --fit-ok: 150 85% 58%;
+  --fw-gradient: linear-gradient(135deg, hsl(188 90% 55%), hsl(168 82% 52%));
+  --fw-glow: 0 12px 32px -12px hsl(188 90% 55% / 0.55);
   letter-spacing: 0;
 }
 .fitness-workout .fw-cta { background: var(--fw-gradient); color: hsl(var(--primary-foreground)); box-shadow: var(--fw-glow); }
@@ -617,10 +650,8 @@ All colors MUST be HSL.
   .fitness-workout .fw-enter, .fitness-workout .fw-pop, .fitness-workout .fw-pulse { animation: none; }
 }
 .fitness-popup { background: hsl(var(--background)); color: hsl(var(--foreground)); letter-spacing: 0; }
-.fitness-daily-dock { bottom: calc(80px + env(safe-area-inset-bottom)); }
 .fitness-theme input { font-size: 16px; }
-.fitness-theme .fitness-focus-load { font-size: 32px; }
-.fitness-theme .fitness-health-nav { letter-spacing: 0; }
+.fitness-theme .fitness-focus-load { font-size: 48px; line-height: 1; }
 /* Amarelo dos chamados, isolado dos demais avisos do sistema. */
 .maintenance-ticket-active { --warning: 48 96% 30%; --warning-light: 48 100% 95%; }
 .dark .maintenance-ticket-active { --warning: 48 96% 70%; --warning-light: 48 70% 15%; }

@@ -1,26 +1,52 @@
-import { useEffect, useState, useMemo, useRef } from 'react';
-import type { RexAnim } from '@/components/fitness/DialogBalloons';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Flame, Droplet, Moon, Smile, Dumbbell, Plus, Minus, Gauge, ChevronRight } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { Flame, Droplet, Moon, Smile, Dumbbell, Plus, Minus, Play, Check, ChevronRight, Utensils, CalendarDays } from 'lucide-react';
 import { FitnessLayout } from '@/components/fitness/FitnessLayout';
-import { DialogBalloons } from '@/components/fitness/DialogBalloons';
-import { XPBar } from '@/components/fitness/XPBar';
 import { FitnessCard } from '@/components/fitness/FitnessCard';
-import { Speedometer } from '@/components/fitness/Speedometer';
-import { MuscleHeatmap } from '@/components/fitness/MuscleHeatmap';
-
+import { FitnessPopup } from '@/components/fitness/FitnessPopup';
+import { XPBar } from '@/components/fitness/XPBar';
+import { Button } from '@/components/ui/button';
 import { useFitnessProfile } from '@/hooks/useFitnessProfile';
 import { useFitnessDailyLog } from '@/hooks/useFitnessDailyLog';
 import { useFitnessTodayMeals } from '@/hooks/useFitnessTodayMeals';
 import { useFitnessAchievementsAutoUnlock } from '@/hooks/useFitnessAchievementsAutoUnlock';
+import { readSession } from '@/hooks/useFitnessActiveSession';
 import { supabase } from '@/integrations/supabase/client';
 import { playSfx, celebrate } from '@/lib/fitnessFeedback';
-
-
-import { Button } from '@/components/ui/button';
-import { FitnessPopup } from '@/components/fitness/FitnessPopup';
+import { getAvatar } from './avatars';
+import { pickTodayWorkout, weekDates, saudacao, TodayWorkout } from '@/lib/fitness/today';
+import { cn } from '@/lib/utils';
 
 const HUMORES = ['😄', '🙂', '😐', '😞', '😤'];
+const DIAS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];
+const DIAS_NOME = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
+const todayIso = () => new Date().toISOString().slice(0, 10);
+
+interface WeekLog { data_treino: string; duracao_min: number | null; xp_ganho: number | null }
+
+async function loadToday() {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { workouts: [] as (TodayWorkout & { exercicios: number })[], logs: [] as WeekLog[] };
+  const semana = weekDates(todayIso());
+  const [{ data: ws, error: e1 }, { data: logs, error: e2 }] = await Promise.all([
+    supabase.from('fitness_workouts').select('id, nome, grupo_muscular, dias_semana, expires_at')
+      .eq('user_id', user.id).eq('ativo', true).order('created_at', { ascending: true }),
+    supabase.from('fitness_workout_logs').select('data_treino, duracao_min, xp_ganho')
+      .eq('user_id', user.id).gte('data_treino', semana[0]).order('created_at', { ascending: true }),
+  ]);
+  if (e1 || e2) throw e1 || e2;
+  const ids = (ws || []).map(w => w.id);
+  const counts = new Map<string, number>();
+  if (ids.length) {
+    const { data: exs } = await supabase.from('fitness_workout_exercises').select('workout_id').in('workout_id', ids);
+    (exs || []).forEach(e => counts.set(e.workout_id, (counts.get(e.workout_id) || 0) + 1));
+  }
+  return {
+    workouts: (ws || []).map(w => ({ ...(w as TodayWorkout), exercicios: counts.get(w.id) || 0 })),
+    logs: (logs || []) as WeekLog[],
+  };
+}
 
 const FitnessDashboard = () => {
   const navigate = useNavigate();
@@ -28,148 +54,70 @@ const FitnessDashboard = () => {
   const { log, upsertToday, loading: lLog } = useFitnessDailyLog();
   const { totals: mealTotals, meta: mealMeta } = useFitnessTodayMeals();
   useFitnessAchievementsAutoUnlock();
-  const [dailyPopup, setDailyPopup] = useState<'water' | 'mood' | 'sleep' | null>(null);
+  const { data: hoje } = useQuery({ queryKey: ['fitness-hoje'], queryFn: loadToday, staleTime: 0, gcTime: 0, refetchOnMount: 'always' });
+  const [popup, setPopup] = useState<'water' | 'mood' | 'sleep' | null>(null);
   const [aiMsg, setAiMsg] = useState<string | null>(null);
-  const [sonoLocal, setSonoLocal] = useState<string>('');
+  const [sonoLocal, setSonoLocal] = useState('');
   const sonoDebounce = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [rexAnim, setRexAnim] = useState<RexAnim>('idle');
-  const rexTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastWaterDoneRef = useRef(false);
-  const lastCalorieDoneRef = useRef(false);
   const userAddedWaterRef = useRef(false);
-
-  const triggerRexAnim = (a: RexAnim, ms = 3500) => {
-    setRexAnim(a);
-    if (rexTimer.current) clearTimeout(rexTimer.current);
-    rexTimer.current = setTimeout(() => setRexAnim('idle'), ms);
-  };
-
 
   useEffect(() => {
     if (profile && !profile.onboarding_completo) navigate('/fitness/onboarding', { replace: true });
   }, [profile, navigate]);
 
-  // Sincroniza input local com o log diário (sem prender o usuário)
   useEffect(() => {
-    if (log) setSonoLocal(log.sono_horas != null ? String(log.sono_horas) : '');
-    else setSonoLocal('');
-  }, [log?.id]);
+    setSonoLocal(log?.sono_horas != null ? String(log.sono_horas) : '');
+  }, [log?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Mensagem IA opcional
+  // Recado do dia (opcional)
   useEffect(() => {
     if (!profile) return;
-    const diasSemana = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
-    const hoje = diasSemana[new Date().getDay()];
+    const dias = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
     (async () => {
       try {
         const { data } = await supabase.functions.invoke('fitness-coach-message', {
-          body: {
-            nome: profile.nome,
-            mascote: profile.mascote_nome,
-            streak: profile.streak_dias,
-            humor: log?.humor,
-            diaSemana: hoje,
-          },
+          body: { nome: profile.nome, mascote: profile.mascote_nome, streak: profile.streak_dias, humor: log?.humor, diaSemana: dias[new Date().getDay()] },
         });
         if (data?.mensagem) setAiMsg(data.mensagem);
-      } catch { /* ignore */ }
+      } catch { /* recado é opcional */ }
     })();
-  }, [profile?.id]);
+  }, [profile?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Mensagens dinâmicas baseadas no estado atual
-  const mensagens = useMemo(() => {
-    if (!profile) return [] as string[];
-    const nome = profile.nome.split(' ')[0];
-    const diasSemana = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
-    const hoje = diasSemana[new Date().getDay()];
-    const metaSono = Number(profile.meta_sono_horas ?? 8);
-    const sono = log?.sono_horas != null ? Number(log.sono_horas) : null;
-    const humor = log?.humor;
-    const agua = log?.agua_ml || 0;
-    const metaAgua = profile.agua_meta_ml || 2500;
-
-    const arr: string[] = [];
-    const lembretes: string[] = [];
-    if (sono == null) lembretes.push(`${nome}, não esqueça de registrar seu sono hoje 😴`);
-    if (!humor) lembretes.push('Como você está se sentindo hoje? Marca aí pra mim 💬');
-    if (agua < metaAgua * 0.3) lembretes.push(`Já bebeu água hoje? Meta: ${metaAgua}ml 💧`);
-    arr.push(...lembretes);
-    arr.push(`Bom dia, ${nome}! Hoje é ${hoje}. Bora treinar?`);
-
-    if (profile.streak_dias >= 3) {
-      arr.push(`🔥 ${profile.streak_dias} dias seguidos! Não pare agora.`);
-    } else {
-      arr.push('Vamos começar uma nova sequência hoje!');
-    }
-
-    if (sono != null) {
-      const diff = sono - metaSono;
-      if (diff >= 0) arr.push(`Sono de ${sono}h — meta batida! Energia full ⚡`);
-      else if (diff >= -1) arr.push(`Quase lá no sono (${sono}h/${metaSono}h). Hoje durma cedo!`);
-      else arr.push(`Só ${sono}h de sono? Cuidado, foque em descansar hoje 😴`);
-    } else {
-      arr.push(`Sua meta de sono é ${metaSono}h. Registre como dormiu hoje.`);
-    }
-
-    if (humor === '😄' || humor === '🙂') arr.push('Energia boa hoje, aproveita pra um treino top!');
-    else if (humor === '😐') arr.push('Dia neutro? Movimento ajuda a melhorar o humor 💪');
-    else if (humor === '😞' || humor === '😤') arr.push('Vai com calma hoje, um treino leve já conta 💛');
-
-    if (agua < metaAgua * 0.5) arr.push(`Você bebeu ${agua}ml. Lembre da hidratação 💧`);
-    else if (agua >= metaAgua) arr.push('Hidratação batida! 💧✨');
-
-    if (aiMsg) arr.unshift(aiMsg);
-
-    return arr;
-  }, [profile, log, aiMsg]);
-
-  // Animações REX: comemorar quando bater água; dançar quando bater calorias
-  const aguaAtual = log?.agua_ml || 0;
-  const aguaMetaAtual = profile?.agua_meta_ml || 2500;
-  const aguaCompleta = aguaMetaAtual > 0 && aguaAtual >= aguaMetaAtual;
-  const calCompleta = !!mealMeta && mealMeta.calorias > 0 && mealTotals.calorias >= mealMeta.calorias;
-
+  const agua = log?.agua_ml || 0;
+  const aguaMeta = profile?.agua_meta_ml || 2500;
+  const aguaCompleta = agua >= aguaMeta;
   useEffect(() => {
     if (aguaCompleta && !lastWaterDoneRef.current) {
       lastWaterDoneRef.current = true;
       if (userAddedWaterRef.current) celebrate();
-      if (profile?.avatar_id === 'rex') triggerRexAnim('celebrate', 4000);
     }
     if (!aguaCompleta) lastWaterDoneRef.current = false;
-  }, [aguaCompleta, profile?.avatar_id]);
+  }, [aguaCompleta]);
 
-  useEffect(() => {
-    if (calCompleta && !lastCalorieDoneRef.current) {
-      lastCalorieDoneRef.current = true;
-      if (profile?.avatar_id === 'rex') triggerRexAnim('dance', 4000);
-    }
-    if (!calCompleta) lastCalorieDoneRef.current = false;
-  }, [calCompleta, profile?.avatar_id]);
-
+  const semana = useMemo(() => weekDates(todayIso()), []);
+  const treinados = useMemo(() => new Set((hoje?.logs || []).map(l => l.data_treino)), [hoje?.logs]);
 
   if (loading || lLog || !profile) {
-    return (
-      <FitnessLayout hideNav>
-        <div className="flex items-center justify-center py-20 text-cyan-300">Carregando...</div>
-      </FitnessLayout>
-    );
+    return <FitnessLayout hideNav><div className="flex items-center justify-center py-24 text-muted-foreground">Carregando...</div></FitnessLayout>;
   }
 
-  const agua = log?.agua_ml || 0;
-  const aguaMeta = profile.agua_meta_ml || 2500;
-  const aguaPct = Math.min(100, (agua / aguaMeta) * 100);
+  const nome = profile.nome.split(' ')[0];
+  const hojeStr = todayIso();
+  const sessao = readSession();
+  const emAndamento = sessao && sessao.startedAt > 0 ? sessao : null;
+  const logsHoje = (hoje?.logs || []).filter(l => l.data_treino === hojeStr);
+  const feitoHoje = logsHoje[logsHoje.length - 1];
+  const treinoHoje = hoje ? pickTodayWorkout(hoje.workouts) : null;
+  const temFichas = !!hoje?.workouts.length;
+  const metaSemana = profile.meta_freq_semanal || 0;
+  const diasAgendados = new Set((hoje?.workouts || []).flatMap(w => w.dias_semana || []));
 
   const updateAgua = async (delta: number) => {
     playSfx('tap');
     userAddedWaterRef.current = true;
-    const novo = Math.max(0, agua + delta);
-    await upsertToday({ agua_ml: novo });
+    await upsertToday({ agua_ml: Math.max(0, agua + delta) });
   };
-
-  const setHumor = async (h: string) => {
-    await upsertToday({ humor: h });
-  };
-
   const onSonoChange = (v: string) => {
     setSonoLocal(v);
     if (sonoDebounce.current) clearTimeout(sonoDebounce.current);
@@ -181,218 +129,207 @@ const FitnessDashboard = () => {
 
   const metaSono = Number(profile.meta_sono_horas ?? 8);
   const sonoNum = sonoLocal ? parseFloat(sonoLocal.replace(',', '.')) : null;
-  const sonoStatus = (() => {
-    if (sonoNum == null || !Number.isFinite(sonoNum)) return null;
-    const diff = sonoNum - metaSono;
-    if (diff >= 0) return { emoji: '⚡', txt: `+${diff.toFixed(1)}h acima da meta`, color: 'text-emerald-400' };
-    if (diff >= -1) return { emoji: '💤', txt: `quase lá (${Math.abs(diff).toFixed(1)}h pra meta)`, color: 'text-amber-400' };
-    return { emoji: '😴', txt: `${Math.abs(diff).toFixed(1)}h abaixo da meta`, color: 'text-rose-400' };
-  })();
-
+  const sonoStatus = sonoNum == null || !Number.isFinite(sonoNum) ? null
+    : sonoNum >= metaSono ? `+${(sonoNum - metaSono).toFixed(1)}h acima da meta`
+    : `${(metaSono - sonoNum).toFixed(1)}h abaixo da meta`;
   const humorMsg: Record<string, string> = {
-    '😄': 'Hoje é dia de quebrar recordes!',
-    '🙂': 'Bem-estar leve, bora se mover.',
-    '😐': 'Treino curto melhora o humor.',
-    '😞': 'Cuida de você. Um alongamento já ajuda.',
-    '😤': 'Canaliza essa energia no treino!',
+    '😄': 'Hoje é dia de quebrar recordes!', '🙂': 'Bem-estar leve, bora se mover.', '😐': 'Treino curto melhora o humor.',
+    '😞': 'Cuida de você. Um alongamento já ajuda.', '😤': 'Canaliza essa energia no treino!',
   };
+  const recado = aiMsg || (profile.streak_dias >= 3 ? `${profile.streak_dias} dias seguidos. Não pare agora.` : 'Um passo por dia já muda o jogo.');
+  const calMeta = mealMeta?.calorias || 0;
+  const calPct = calMeta ? Math.min(100, (mealTotals.calorias / calMeta) * 100) : 0;
+  const aguaPct = Math.min(100, (agua / aguaMeta) * 100);
+  const avatar = getAvatar(profile.avatar_id);
+  const closePopup = (open: boolean) => { if (!open) setPopup(null); };
 
   return (
-    <FitnessLayout>
-      {/* Balões animados ao redor do avatar */}
-      <div className="mt-2 mb-2">
-        <DialogBalloons
-          avatarId={profile.avatar_id}
-          mascoteNome={profile.mascote_nome}
-          mensagens={mensagens}
-          intervaloMs={20000}
-          rexAnim={rexAnim}
-        />
+    <FitnessLayout hideActiveWorkout>
+      <div className="fit-rise flex items-center gap-3 mb-5">
+        <img src={avatar.src} alt="" width={56} height={56} className="h-14 w-14 shrink-0 rounded-full bg-card border border-border object-contain" />
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold leading-tight truncate">{saudacao(new Date().getHours())}, {nome}</h1>
+          <p className="text-sm text-muted-foreground line-clamp-2">{recado}</p>
+        </div>
       </div>
 
-      <div className="text-center mb-4">
-        <p className="text-[11px] uppercase tracking-widest text-cyan-300/70">Bem-vindo de volta</p>
-        <h1 className="text-2xl font-black mt-0.5">{profile.nome}</h1>
-      </div>
-
-      <FitnessCard className="mb-4">
-        <XPBar xp={profile.xp} />
-      </FitnessCard>
-
-      <MuscleHeatmap />
-
-      <div className="grid grid-cols-2 gap-3 mb-4">
-        <FitnessCard glow="fuchsia">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-orange-500/20 text-orange-400">
-              <Flame className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-2xl font-black">{profile.streak_dias}</p>
-              <p className="text-[10px] uppercase tracking-wide text-slate-400">dias seguidos</p>
-            </div>
-          </div>
-        </FitnessCard>
-        <FitnessCard>
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-cyan-500/20 text-cyan-300">
-              <Dumbbell className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-2xl font-black">
-                {profile.peso_atual ? `${profile.peso_atual}` : '--'}
-                <span className="text-xs text-slate-500 font-normal ml-1">kg</span>
-              </p>
-              <p className="text-[10px] uppercase tracking-wide text-slate-400">peso atual</p>
-            </div>
-          </div>
-        </FitnessCard>
-      </div>
-
-      {/* Mini velocímetro de aderência alimentar */}
-      <Link to="/fitness/emagrecimento" className="block mb-4">
-        <FitnessCard glow="fuchsia">
-          <div className="flex items-center gap-3">
-            <div className="shrink-0">
-              <Speedometer
-                value={mealTotals.calorias}
-                max={mealMeta?.calorias || 1}
-                size="sm"
-              />
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-1.5 mb-0.5">
-                <Gauge className="w-3.5 h-3.5 text-cyan-300" />
-                <span className="text-xs font-bold text-slate-200">Meta diária</span>
+      {/* 1. Treino de hoje */}
+      <section aria-label="Treino de hoje" className="fit-rise mb-4">
+        {emAndamento ? (
+          <FitnessCard className="!p-5 border-primary/40">
+            <p className="text-xs font-semibold uppercase tracking-widest text-primary">Treino em andamento</p>
+            <h2 className="text-2xl font-bold mt-1 break-words">{emAndamento.workoutNome}</h2>
+            <p className="text-sm text-muted-foreground mt-1">{emAndamento.exercises.filter(e => e.feito).length} de {emAndamento.exercises.length} exercícios concluídos</p>
+            <button onClick={() => navigate('/fitness/treinos')} className="fit-cta fit-press mt-4 w-full h-14 rounded-2xl font-bold flex items-center justify-center gap-2">
+              <Play className="w-5 h-5" />Continuar treino
+            </button>
+          </FitnessCard>
+        ) : feitoHoje ? (
+          <FitnessCard className="!p-5 fit-ok-bg">
+            <div className="flex items-center gap-3">
+              <span className="fit-ok-fill h-12 w-12 shrink-0 rounded-full flex items-center justify-center"><Check className="w-6 h-6" /></span>
+              <div className="min-w-0">
+                <p className="fit-ok text-xs font-semibold uppercase tracking-widest">Treino de hoje concluído</p>
+                <p className="text-xl font-bold tabular-nums mt-0.5">
+                  {feitoHoje.duracao_min != null ? `${feitoHoje.duracao_min} min` : 'Feito'}
+                  {feitoHoje.xp_ganho ? <span className="text-sm font-semibold text-muted-foreground"> · +{feitoHoje.xp_ganho} XP</span> : null}
+                </p>
               </div>
-              <p className="text-base font-black">
-                {Math.round(mealTotals.calorias)}
-                <span className="text-[10px] text-slate-500 font-normal"> / {mealMeta?.calorias || '—'} kcal</span>
-              </p>
-              <p className="text-[10px] text-slate-400 truncate">
-                {mealMeta ? `${mealTotals.refeicoes} item(ns) hoje` : 'Calcule sua meta no Processo de Emagrecimento'}
-              </p>
             </div>
-            <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" />
+            <Link to="/fitness/treinos" className="fit-press mt-4 w-full h-12 rounded-2xl border border-border bg-background/40 font-semibold flex items-center justify-center gap-2">
+              <Dumbbell className="w-4 h-4" />Treinar de novo
+            </Link>
+          </FitnessCard>
+        ) : treinoHoje ? (
+          <FitnessCard className="!p-5">
+            <p className="text-xs font-semibold uppercase tracking-widest text-primary">Treino de hoje</p>
+            <h2 className="text-2xl font-bold mt-1 break-words">{treinoHoje.nome}</h2>
+            <p className="text-sm text-muted-foreground mt-1">
+              {[treinoHoje.grupo_muscular, `${treinoHoje.exercicios} exercício${treinoHoje.exercicios === 1 ? '' : 's'}`].filter(Boolean).join(' · ')}
+            </p>
+            <button onClick={() => navigate('/fitness/treinos', { state: { iniciar: treinoHoje.id } })}
+              className="fit-cta fit-press mt-4 w-full h-14 rounded-2xl font-bold flex items-center justify-center gap-2">
+              <Play className="w-5 h-5" />Começar treino
+            </button>
+          </FitnessCard>
+        ) : (
+          <FitnessCard className="!p-5">
+            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{temFichas ? 'Dia livre' : 'Comece por aqui'}</p>
+            <h2 className="text-2xl font-bold mt-1">{temFichas ? 'Nenhum treino marcado para hoje' : 'Monte sua primeira ficha'}</h2>
+            <p className="text-sm text-muted-foreground mt-1">{temFichas ? 'Descanse ou escolha uma ficha para treinar mesmo assim.' : 'Crie uma ficha e marque os dias da semana para ela aparecer aqui.'}</p>
+            <button onClick={() => navigate('/fitness/treinos')} className="fit-cta fit-press mt-4 w-full h-14 rounded-2xl font-bold flex items-center justify-center gap-2">
+              <Dumbbell className="w-5 h-5" />{temFichas ? 'Escolher treino' : 'Criar ficha'}
+            </button>
+          </FitnessCard>
+        )}
+      </section>
+
+      {/* 2. Metas do dia */}
+      <section aria-label="Metas do dia" className="fit-rise grid grid-cols-2 gap-3 mb-4">
+        <FitnessCard className="col-span-2 !p-4">
+          <div className="flex items-center gap-3">
+            <button onClick={() => setPopup('water')} className="flex-1 min-w-0 text-left" aria-label="Abrir hidratação">
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground"><Droplet className="w-4 h-4 text-primary" />Água</span>
+              <span className="block text-2xl font-bold tabular-nums mt-1">{agua.toLocaleString('pt-BR')}<span className="text-sm font-medium text-muted-foreground"> / {aguaMeta.toLocaleString('pt-BR')} ml</span></span>
+            </button>
+            <button onClick={() => updateAgua(250)} aria-label="Adicionar 250 ml de água"
+              className="fit-press h-14 px-4 shrink-0 rounded-2xl bg-primary/15 border border-primary/40 text-primary font-bold flex items-center gap-1.5">
+              <Plus className="w-5 h-5" />250 ml
+            </button>
+          </div>
+          <div className="h-1.5 rounded-full bg-muted overflow-hidden mt-3" role="progressbar" aria-label="Água de hoje" aria-valuemin={0} aria-valuemax={aguaMeta} aria-valuenow={agua}>
+            <div className={cn('fit-bar h-full rounded-full', aguaCompleta ? 'fit-ok-fill' : 'bg-primary')} style={{ width: `${aguaPct}%` }} />
           </div>
         </FitnessCard>
-      </Link>
 
+        <Link to="/fitness/emagrecimento" className="col-span-2 block">
+          <FitnessCard className="fit-press !p-4">
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground"><Utensils className="w-4 h-4 text-primary" />Calorias</span>
+              <ChevronRight className="w-4 h-4 text-muted-foreground" />
+            </div>
+            <p className="text-2xl font-bold tabular-nums mt-1">
+              {Math.round(mealTotals.calorias).toLocaleString('pt-BR')}
+              <span className="text-sm font-medium text-muted-foreground"> {calMeta ? `/ ${calMeta.toLocaleString('pt-BR')} kcal` : 'kcal hoje'}</span>
+            </p>
+            {calMeta ? (
+              <>
+                <div className="h-1.5 rounded-full bg-muted overflow-hidden mt-3"><div className="fit-bar h-full rounded-full bg-primary" style={{ width: `${calPct}%` }} /></div>
+                <p className="text-xs text-muted-foreground mt-2">
+                  {mealTotals.calorias >= calMeta ? 'Meta do dia atingida' : `Faltam ${Math.round(calMeta - mealTotals.calorias).toLocaleString('pt-BR')} kcal`}
+                </p>
+              </>
+            ) : <p className="text-xs text-muted-foreground mt-2">Calcule sua meta em Emagrecer para acompanhar aqui.</p>}
+          </FitnessCard>
+        </Link>
 
+        <button onClick={() => setPopup('sleep')} className="text-left">
+          <FitnessCard className="fit-press !p-4 h-full">
+            <span className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground"><Moon className="w-4 h-4 text-primary" />Sono</span>
+            <span className="block text-2xl font-bold tabular-nums mt-1">{log?.sono_horas != null ? `${log.sono_horas}h` : '—'}</span>
+            <span className="block text-xs text-muted-foreground mt-0.5">{log?.sono_horas != null ? `meta ${metaSono}h` : 'Toque para registrar'}</span>
+          </FitnessCard>
+        </button>
+        <button onClick={() => setPopup('mood')} className="text-left">
+          <FitnessCard className="fit-press !p-4 h-full">
+            <span className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground"><Smile className="w-4 h-4 text-primary" />Humor</span>
+            <span className="block text-2xl font-bold mt-1">{log?.humor || '—'}</span>
+            <span className="block text-xs text-muted-foreground mt-0.5">{log?.humor ? 'registrado hoje' : 'Toque para registrar'}</span>
+          </FitnessCard>
+        </button>
+      </section>
 
-      <div className="fitness-daily-dock fixed right-3 z-40 flex flex-col gap-2">
-        {([{ key: 'water', label: 'Hidratação', icon: Droplet }, { key: 'mood', label: 'Como você está hoje?', icon: Smile }, { key: 'sleep', label: 'Sono', icon: Moon }] as const).map(({ key, label, icon: Icon }) => (
-          <Button key={key} variant="outline" size="icon" className="h-12 w-12 rounded-full shadow-lg" aria-label={label} title={label} onClick={() => setDailyPopup(key)}><Icon className="h-5 w-5" /></Button>
-        ))}
-      </div>
-      <FitnessPopup open={dailyPopup === 'water'} onOpenChange={open => { if (!open) setDailyPopup(null); }} title="Hidratação">
-
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
-            <Droplet className="w-4 h-4 text-cyan-300" />
-            <span className="text-sm font-semibold">Hidratação</span>
+      {/* 3. Consistência da semana */}
+      <section aria-label="Consistência da semana" className="fit-rise">
+        <FitnessCard className="!p-4">
+          <div className="flex items-center justify-between gap-2 mb-4">
+            <span className="flex items-center gap-1.5 text-sm font-semibold"><CalendarDays className="w-4 h-4 text-primary" />Esta semana</span>
+            <span className="flex items-center gap-3 text-xs text-muted-foreground">
+              <span className="tabular-nums">{treinados.size}{metaSemana ? `/${metaSemana}` : ''} treino{treinados.size === 1 && !metaSemana ? '' : 's'}</span>
+              <span className="flex items-center gap-1 font-semibold text-foreground"><Flame className="w-4 h-4 text-primary" />{profile.streak_dias} dia{profile.streak_dias === 1 ? '' : 's'}</span>
+            </span>
           </div>
-          <span className="text-xs text-slate-400">{agua}/{aguaMeta} ml</span>
-        </div>
-        <div className="h-2 rounded-full bg-slate-800/60 overflow-hidden mb-3">
-          <div
-            className="h-full bg-primary transition-all duration-300" style={{ width: `${aguaPct}%` }}
-          />
-        </div>
+          <ol className="grid grid-cols-7 gap-1">
+            {semana.map((d, i) => {
+              const feito = treinados.has(d);
+              const ehHoje = d === hojeStr;
+              const agendado = diasAgendados.has((i + 1) % 7);
+              return (
+                <li key={d} className="flex flex-col items-center gap-1.5" aria-label={`${DIAS_NOME[i]}: ${feito ? 'treino feito' : agendado ? 'treino marcado' : 'sem treino'}`}>
+                  <span className={cn('h-10 w-10 rounded-full flex items-center justify-center border-2 transition-colors',
+                    feito ? 'fit-ok-fill border-transparent' : ehHoje ? 'border-primary text-primary' : agendado && d > hojeStr ? 'border-dashed border-muted-foreground/50' : 'border-border')}>
+                    {feito ? <Check className="w-5 h-5" /> : agendado && d >= hojeStr ? <Dumbbell className="w-4 h-4 opacity-70" /> : null}
+                  </span>
+                  <span className={cn('text-[11px] font-semibold', ehHoje ? 'text-primary' : 'text-muted-foreground')}>{DIAS[i]}</span>
+                </li>
+              );
+            })}
+          </ol>
+          <div className="mt-4 pt-4 border-t border-border"><XPBar xp={profile.xp} /></div>
+        </FitnessCard>
+      </section>
+
+      <FitnessPopup open={popup === 'water'} onOpenChange={closePopup} title="Hidratação">
+        <p className="text-3xl font-bold tabular-nums">{agua.toLocaleString('pt-BR')}<span className="text-base font-medium text-muted-foreground"> / {aguaMeta.toLocaleString('pt-BR')} ml</span></p>
+        <div className="h-2 rounded-full bg-muted overflow-hidden"><div className="fit-bar h-full bg-primary" style={{ width: `${aguaPct}%` }} /></div>
         <div className="flex gap-2">
-          <Button variant="outline"
-            aria-label="Retirar 250 ml"
-            onClick={() => updateAgua(-250)}
-            className="flex-1 h-10 rounded-lg bg-slate-800/60 border border-slate-700 flex items-center justify-center active:scale-95"
-          >
-            <Minus className="w-4 h-4" />
-          </Button>
-          <Button variant="outline"
-            onClick={() => updateAgua(250)}
-            className="flex-[2] h-10 rounded-lg flex items-center justify-center gap-2 font-semibold text-foreground active:scale-95"
-          >
-            <Plus className="w-4 h-4" /> 250 ml
-          </Button>
+          <Button variant="outline" aria-label="Retirar 250 ml" onClick={() => updateAgua(-250)} className="flex-1 h-12"><Minus className="w-4 h-4" /></Button>
+          <Button variant="outline" onClick={() => updateAgua(250)} className="flex-[2] h-12 font-semibold"><Plus className="w-4 h-4" />250 ml</Button>
         </div>
       </FitnessPopup>
-      <FitnessPopup open={dailyPopup === 'mood'} onOpenChange={open => { if (!open) setDailyPopup(null); }} title="Como você está hoje?">
 
-        <div className="flex items-center gap-2 mb-3">
-          <Smile className="w-4 h-4 text-fuchsia-300" />
-          <span className="text-sm font-semibold">Como você está hoje?</span>
-          {log?.humor && <span className="ml-auto text-[10px] text-emerald-400">✓ registrado · reseta amanhã</span>}
-        </div>
+      <FitnessPopup open={popup === 'mood'} onOpenChange={closePopup} title="Como você está hoje?">
         {log?.humor ? (
-          <div className="rounded-xl bg-fuchsia-500/10 border border-fuchsia-400/30 p-4 text-center">
+          <div className="rounded-xl bg-muted border border-border p-4 text-center">
             <div className="text-4xl mb-1">{log.humor}</div>
-            <p className="text-xs text-fuchsia-200">{humorMsg[log.humor]}</p>
-            <p className="text-[10px] text-slate-500 mt-2">Veja a evolução no histórico</p>
+            <p className="text-sm">{humorMsg[log.humor]}</p>
+            <p className="text-xs text-muted-foreground mt-2">Registrado · reseta amanhã</p>
           </div>
         ) : (
           <div className="grid grid-cols-5 gap-2">
             {HUMORES.map(h => (
-              <Button variant="outline"
-                key={h}
-                onClick={() => setHumor(h)}
-                className="h-12 rounded-xl text-2xl transition-all bg-slate-800/40 border border-slate-700 active:scale-95"
-              >
-                {h}
-              </Button>
+              <Button variant="outline" key={h} onClick={() => upsertToday({ humor: h })} className="h-14 rounded-xl text-2xl">{h}</Button>
             ))}
           </div>
         )}
       </FitnessPopup>
-      <FitnessPopup open={dailyPopup === 'sleep'} onOpenChange={open => { if (!open) setDailyPopup(null); }} title="Sono">
 
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Moon className="w-4 h-4 text-indigo-300" />
-            <div>
-              <p className="text-sm font-semibold">Sono</p>
-              <p className="text-[10px] text-slate-500">meta: {metaSono}h</p>
-            </div>
-          </div>
+      <FitnessPopup open={popup === 'sleep'} onOpenChange={closePopup} title="Sono">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">Quantas horas você dormiu?<span className="block text-xs">meta: {metaSono}h</span></p>
           {log?.sono_horas != null ? (
             <div className="text-right">
-              <p className="text-xl font-black text-indigo-300">{log.sono_horas}h</p>
-              <p className="text-[10px] text-emerald-400">✓ reseta amanhã</p>
+              <p className="text-2xl font-bold text-primary tabular-nums">{log.sono_horas}h</p>
+              <p className="text-xs text-muted-foreground">reseta amanhã</p>
             </div>
           ) : (
-            <input
-              type="text"
-              inputMode="decimal"
-              value={sonoLocal}
+            <input type="text" inputMode="decimal" aria-label="Horas de sono" value={sonoLocal} placeholder="0"
               onChange={e => onSonoChange(e.target.value.replace(/[^0-9.,]/g, ''))}
-              placeholder="0"
-              className="w-20 h-10 rounded-lg bg-slate-800/60 border border-slate-700 px-3 text-right focus:outline-none focus:border-indigo-400 text-base"
-            />
+              className="w-24 h-12 rounded-xl bg-muted border border-border px-3 text-right font-bold focus:outline-none focus:border-primary" />
           )}
         </div>
-        {sonoStatus && (
-          <div className={`flex items-center gap-1.5 mt-2 text-xs ${sonoStatus.color}`}>
-            <span className="text-base">{sonoStatus.emoji}</span>
-            <span>{sonoStatus.txt}</span>
-          </div>
-        )}
+        {sonoStatus && <p className="text-sm text-muted-foreground">{sonoStatus}</p>}
       </FitnessPopup>
-
-      <button
-        onClick={() => {
-          if (profile.avatar_id === 'rex') {
-            triggerRexAnim('exercise', 1200);
-            setTimeout(() => navigate('/fitness/treinos'), 900);
-          } else {
-            navigate('/fitness/treinos');
-          }
-        }}
-        className="w-full h-14 rounded-2xl font-black text-slate-900 text-base flex items-center justify-center gap-2 mb-4 active:scale-[0.98]"
-        style={{
-          background: 'linear-gradient(90deg, #22d3ee, #e879f9)',
-          boxShadow: '0 8px 24px rgba(34,211,238,0.25)',
-        }}
-      >
-        <Dumbbell className="w-5 h-5" /> Iniciar Treino
-      </button>
     </FitnessLayout>
   );
 };

@@ -135,7 +135,7 @@ const FitnessEmagrecimento = () => {
       <header className="mb-4">
         <div className="flex items-center gap-2">
           <Flame className="w-6 h-6 text-rose-400" />
-          <h1 className="text-2xl font-black">Processo de Emagrecimento</h1>
+          <h1 className="text-2xl font-bold">Processo de Emagrecimento</h1>
         </div>
         <p className="text-sm text-slate-400">Estimativa inicial · Sugestão de referência para organização alimentar</p>
       </header>

@@ -228,7 +228,7 @@ const FitnessGerarTreino = () => {
         </div>
 
         <div className="mb-3 text-center">
-          <h1 className="text-2xl font-black flex items-center justify-center gap-2">
+          <h1 className="text-2xl font-bold flex items-center justify-center gap-2">
             {plano.modo === 'ia' ? <Sparkles className="w-5 h-5 text-fuchsia-300" /> : <Pencil className="w-5 h-5 text-cyan-300" />}
             Plano editável
           </h1>
@@ -332,7 +332,7 @@ const FitnessGerarTreino = () => {
             onClick={salvarComoFichas}
             disabled={saving || plano.treino.every(d => d.exercicios.length === 0)}
             className="w-full h-14 rounded-2xl font-black text-slate-900 text-base flex items-center justify-center gap-2 active:scale-[0.98] disabled:opacity-50"
-            style={{ background: 'linear-gradient(90deg, #22d3ee, #e879f9)', boxShadow: '0 8px 24px rgba(34,211,238,0.25)' }}
+            style={{ background: 'var(--fit-cta)', boxShadow: '0 8px 24px rgba(34,211,238,0.25)' }}
           >
             {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
             Salvar em Treinos
@@ -354,7 +354,7 @@ const FitnessGerarTreino = () => {
           style={{ background: 'linear-gradient(135deg, rgba(34,211,238,0.2), rgba(232,121,249,0.2))' }}>
           <Sparkles className="w-7 h-7 text-fuchsia-300" />
         </div>
-        <h1 className="text-2xl font-black">Geração Inteligente</h1>
+        <h1 className="text-2xl font-bold">Geração Inteligente</h1>
         <p className="text-xs text-slate-400 mt-1">Seu personal IA monta a ficha ideal pra você</p>
       </div>
 
@@ -452,7 +452,7 @@ const FitnessGerarTreino = () => {
           onClick={gerarIA}
           disabled={loading}
           className="w-full h-14 rounded-2xl font-black text-slate-900 text-base flex items-center justify-center gap-2 active:scale-[0.98] disabled:opacity-60"
-          style={{ background: 'linear-gradient(90deg, #22d3ee, #e879f9)', boxShadow: '0 8px 24px rgba(232,121,249,0.3)' }}
+          style={{ background: 'var(--fit-cta)', boxShadow: '0 8px 24px rgba(232,121,249,0.3)' }}
         >
           {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Wand2 className="w-5 h-5" />}
           {loading ? 'Gerando treino...' : 'Gerar Treino Inteligente'}

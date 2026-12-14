@@ -85,13 +85,13 @@ const FitnessEvolucao = () => {
     <FitnessLayout>
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h1 className="text-2xl font-black">Evolução</h1>
+          <h1 className="text-2xl font-bold">Evolução</h1>
           <p className="text-xs text-slate-400">Medidas, peso e progresso</p>
         </div>
         <button
           onClick={() => setShowForm(true)}
           className="h-10 px-4 rounded-xl font-semibold text-sm text-slate-900 flex items-center gap-1.5 active:scale-95"
-          style={{ background: 'linear-gradient(90deg, #22d3ee, #e879f9)' }}
+          style={{ background: 'var(--fit-cta)' }}
         >
           <Plus className="w-4 h-4" /> Medida
         </button>
@@ -263,7 +263,7 @@ const NovaMedidaForm = ({ onClose }: { onClose: () => void }) => {
             onClick={salvar}
             disabled={saving}
             className="w-full h-12 rounded-xl font-black text-slate-900 active:scale-[0.98] disabled:opacity-60"
-            style={{ background: 'linear-gradient(90deg, #22d3ee, #e879f9)' }}
+            style={{ background: 'var(--fit-cta)' }}
           >
             {saving ? 'Salvando...' : 'Salvar medida'}
           </button>

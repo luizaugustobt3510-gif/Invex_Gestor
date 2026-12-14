@@ -29,7 +29,7 @@ export const FitnessPremiumRoute = ({ children, feature }: { children: ReactNode
           <div className="w-14 h-14 rounded-2xl bg-fuchsia-500/20 flex items-center justify-center"><Lock className="w-7 h-7 text-fuchsia-300" /></div>
           <h1 className="text-lg font-black">{feature} é Premium</h1>
           <p className="text-sm text-slate-400 max-w-xs">Assine o Invex Fitness Premium para liberar este recurso. São 3 dias grátis.</p>
-          <Link to="/fitness/perfil#plano" className="mt-2 h-11 px-6 rounded-xl font-bold text-slate-900 flex items-center gap-2" style={{ background: 'linear-gradient(90deg,#e879f9,#22d3ee)' }}>
+          <Link to="/fitness/perfil#plano" className="mt-2 h-11 px-6 rounded-xl font-bold text-slate-900 flex items-center gap-2" style={{ background: 'var(--fit-cta)' }}>
             <Crown className="w-4 h-4" /> Ver planos
           </Link>
         </div>
@@ -96,7 +96,7 @@ export const FitnessPlanCard = () => {
         </button>
       ) : !premium ? (
         <div className="grid grid-cols-2 gap-2">
-          <button onClick={() => subscribe('fitness_premium_mensal')} disabled={!!busy} className="h-14 rounded-xl font-bold text-slate-900 text-sm" style={{ background: 'linear-gradient(90deg,#e879f9,#22d3ee)' }}>
+          <button onClick={() => subscribe('fitness_premium_mensal')} disabled={!!busy} className="h-14 rounded-xl font-bold text-slate-900 text-sm" style={{ background: 'var(--fit-cta)' }}>
             {busy === 'fitness_premium_mensal' ? '...' : <>R$ 25,90<span className="block text-[10px] font-normal">por mês</span></>}
           </button>
           <button onClick={() => subscribe('fitness_premium_anual')} disabled={!!busy} className="h-14 rounded-xl font-bold text-sm border border-fuchsia-400/60 text-fuchsia-200">
