@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Apple, Flame, ChevronRight, Plus, Trash2, Coffee, Utensils, Salad, Cookie } from 'lucide-react';
 import { FoodPicker, PickedFood } from '@/components/fitness/FoodPicker';
 import { DietPlanCard } from '@/components/fitness/DietPlanCard';
+import { localDateIso } from '@/lib/fitness/diet';
 import { toast } from 'sonner';
 
 
@@ -32,7 +33,7 @@ interface MealRow {
   diet_meal_id?: string | null;
 }
 
-const todayStr = () => new Date().toISOString().slice(0, 10);
+const todayStr = () => localDateIso();
 
 const FitnessAlimentacao = () => {
   const { profile } = useFitnessProfile();

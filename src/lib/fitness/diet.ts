@@ -72,3 +72,44 @@ export function buildDietLogRows(meal: DietMeal, userId: string, date: string) {
 
 export const isMealDone = (mealId: string, logs: { diet_meal_id?: string | null }[]) =>
   logs.some(l => l.diet_meal_id === mealId);
+
+/** Dia de hoje (AAAA-MM-DD) no horário do aparelho, para a refeição da noite não cair no dia seguinte. */
+export function localDateIso(d = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+export const minutesOf = (horario: string) => {
+  const [h, m] = hhmm(horario).split(':').map(Number);
+  return (h || 0) * 60 + (m || 0);
+};
+
+/** Até quantos minutos depois do horário a refeição ainda aparece como "agora". */
+export const MEAL_TOLERANCE_MIN = 60;
+
+export type MealWhen = 'depois' | 'agora' | 'atrasada';
+export interface NextMeal<T> { meal: T; when: MealWhen; diffMin: number }
+
+/**
+ * Refeição do lembrete: entre as ainda não realizadas, a de horário mais próximo de agora
+ * (no empate, a que ainda vai acontecer). Sem pendentes, nada.
+ */
+export function pickNextMeal<T extends { id: string; horario: string }>(
+  meals: T[], doneIds: Iterable<string>, nowMin: number,
+): NextMeal<T> | null {
+  const done = new Set(doneIds);
+  const pending = sortMeals(meals).filter(m => !done.has(m.id));
+  if (pending.length === 0) return null;
+  const meal = pending.reduce((best, m) =>
+    Math.abs(minutesOf(m.horario) - nowMin) <= Math.abs(minutesOf(best.horario) - nowMin) ? m : best);
+  const diffMin = minutesOf(meal.horario) - nowMin;
+  const when: MealWhen = diffMin > 15 ? 'depois' : diffMin >= -MEAL_TOLERANCE_MIN ? 'agora' : 'atrasada';
+  return { meal, when, diffMin };
+}
+
+export function mealWhenLabel(n: { when: MealWhen; diffMin: number }): string {
+  if (n.when === 'agora') return 'agora';
+  if (n.when === 'atrasada') return 'atrasada';
+  const h = Math.floor(n.diffMin / 60), m = n.diffMin % 60;
+  return h === 0 ? `em ${m} min` : m === 0 ? `em ${h}h` : `em ${h}h${String(m).padStart(2, '0')}`;
+}

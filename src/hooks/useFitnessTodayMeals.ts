@@ -1,7 +1,8 @@
 import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { localDateIso } from '@/lib/fitness/diet';
 
-const todayStr = () => new Date().toISOString().slice(0, 10);
+const todayStr = () => localDateIso();
 
 export interface DayTotals {
   calorias: number;
@@ -17,16 +18,16 @@ const empty: DayTotals = { calorias: 0, proteinas: 0, carboidratos: 0, gorduras:
 export function useFitnessTodayMeals() {
   const [totals, setTotals] = useState<DayTotals>(empty);
   const [meta, setMeta] = useState<{ calorias: number; proteinas: number; carboidratos: number; gorduras: number } | null>(null);
+  const [doneMealIds, setDoneMealIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
-    setLoading(true);
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { setLoading(false); return; }
     const [{ data: meals }, { data: m }] = await Promise.all([
       supabase
         .from('fitness_meal_logs' as any)
-        .select('calorias, proteinas, carboidratos, gorduras, fibras')
+        .select('calorias, proteinas, carboidratos, gorduras, fibras, diet_meal_id')
         .eq('user_id', user.id)
         .eq('log_date', todayStr()),
       supabase
@@ -46,11 +47,12 @@ export function useFitnessTodayMeals() {
       refeicoes: acc.refeicoes + 1,
     }), { ...empty });
     setTotals(t);
+    setDoneMealIds([...new Set((meals || []).map((r: any) => r.diet_meal_id).filter(Boolean))] as string[]);
     if (m) setMeta(m as any);
     setLoading(false);
   }, []);
 
   useEffect(() => { load(); }, [load]);
 
-  return { totals, meta, loading, reload: load };
+  return { totals, meta, doneMealIds, loading, reload: load };
 }

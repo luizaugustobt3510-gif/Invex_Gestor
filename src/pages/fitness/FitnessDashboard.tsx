@@ -17,6 +17,9 @@ import { playSfx, celebrate } from '@/lib/fitnessFeedback';
 import { getAvatar } from './avatars';
 import { pickTodayWorkout, weekDates, saudacao, TodayWorkout } from '@/lib/fitness/today';
 import { cn } from '@/lib/utils';
+import { toast } from 'sonner';
+import { fetchDietMeals, setDietMealDone } from '@/hooks/useFitnessDiet';
+import { DietMeal, localDateIso, mealWhenLabel, pickNextMeal, sumMacros } from '@/lib/fitness/diet';
 
 const HUMORES = ['😄', '🙂', '😐', '😞', '😤'];
 const DIAS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];
@@ -52,9 +55,23 @@ const FitnessDashboard = () => {
   const navigate = useNavigate();
   const { profile, loading } = useFitnessProfile();
   const { log, upsertToday, loading: lLog } = useFitnessDailyLog();
-  const { totals: mealTotals, meta: mealMeta } = useFitnessTodayMeals();
+  const { totals: mealTotals, meta: mealMeta, doneMealIds, reload: reloadMeals } = useFitnessTodayMeals();
   useFitnessAchievementsAutoUnlock();
   const { data: hoje } = useQuery({ queryKey: ['fitness-hoje'], queryFn: loadToday, staleTime: 0, gcTime: 0, refetchOnMount: 'always' });
+  const { data: dieta, refetch: refetchDieta } = useQuery({
+    queryKey: ['fitness-dieta'],
+    queryFn: async (): Promise<DietMeal[]> => {
+      const { data: { user } } = await supabase.auth.getUser();
+      return user ? fetchDietMeals(user.id) : [];
+    },
+    staleTime: 0, refetchOnMount: 'always',
+  });
+  const [agora, setAgora] = useState(() => new Date());
+  const [marcando, setMarcando] = useState(false);
+  useEffect(() => {
+    const t = setInterval(() => setAgora(new Date()), 60_000);
+    return () => clearInterval(t);
+  }, []);
   const [popup, setPopup] = useState<'water' | 'mood' | 'sleep' | null>(null);
   const [aiMsg, setAiMsg] = useState<string | null>(null);
   const [sonoLocal, setSonoLocal] = useState('');
@@ -142,6 +159,25 @@ const FitnessDashboard = () => {
   const aguaPct = Math.min(100, (agua / aguaMeta) * 100);
   const avatar = getAvatar(profile.avatar_id);
   const closePopup = (open: boolean) => { if (!open) setPopup(null); };
+  const refeicoes = dieta || [];
+  const proxima = pickNextMeal(refeicoes, doneMealIds, agora.getHours() * 60 + agora.getMinutes());
+  const feitasDieta = refeicoes.filter(m => doneMealIds.includes(m.id)).length;
+  const marcarRefeicao = async (meal: DietMeal) => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return toast.error('Sessão expirada');
+    setMarcando(true);
+    try {
+      await setDietMealDone(meal, user.id, localDateIso(), true);
+      playSfx('tap');
+      toast.success(`${meal.nome} realizada`);
+      await reloadMeals();
+    } catch (e: any) {
+      toast.error(e.message || 'Não foi possível marcar a refeição');
+      refetchDieta();
+    } finally {
+      setMarcando(false);
+    }
+  };
 
   return (
     <FitnessLayout hideActiveWorkout>
@@ -203,6 +239,48 @@ const FitnessDashboard = () => {
           </FitnessCard>
         )}
       </section>
+
+      {/* Lembrete da dieta */}
+      {refeicoes.length > 0 && (
+        <section aria-label="Próxima refeição" className="fit-rise mb-4">
+          {proxima ? (
+            <FitnessCard className={cn('!p-4', proxima.when !== 'depois' && 'border-primary/40')}>
+              <div className="flex items-center gap-3">
+                <Link to="/fitness/alimentacao" className="flex-1 min-w-0">
+                  <span className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+                    <Utensils className="w-4 h-4 text-primary shrink-0" />Próxima refeição
+                    <span className={cn('font-bold', proxima.when === 'atrasada' ? 'text-destructive' : 'text-primary')}>· {mealWhenLabel(proxima)}</span>
+                  </span>
+                  <span className="flex items-baseline gap-2 mt-1">
+                    <span className="text-2xl font-bold tabular-nums shrink-0">{proxima.meal.horario}</span>
+                    <span className="text-base font-semibold truncate">{proxima.meal.nome}</span>
+                  </span>
+                  <span className="block text-xs text-muted-foreground line-clamp-2 mt-0.5">
+                    {proxima.meal.items.map(i => `${i.alimento} ${Number(i.quantidade_g)}g`).join(' · ')}
+                  </span>
+                  <span className="block text-xs text-muted-foreground tabular-nums mt-0.5">
+                    {sumMacros(proxima.meal.items).calorias} kcal · {feitasDieta} de {refeicoes.length} feitas hoje
+                  </span>
+                </Link>
+                <button onClick={() => marcarRefeicao(proxima.meal)} disabled={marcando} aria-label={`Marcar ${proxima.meal.nome} como realizada`}
+                  className="fit-press h-14 px-4 shrink-0 rounded-2xl bg-primary/15 border border-primary/40 text-primary font-bold flex items-center gap-1.5 disabled:opacity-50">
+                  <Check className="w-5 h-5" />Feito
+                </button>
+              </div>
+            </FitnessCard>
+          ) : (
+            <Link to="/fitness/alimentacao" className="block">
+              <FitnessCard className="fit-press !p-4 fit-ok-bg flex items-center gap-3">
+                <span className="fit-ok-fill h-10 w-10 shrink-0 rounded-full flex items-center justify-center"><Check className="w-5 h-5" /></span>
+                <span className="min-w-0">
+                  <span className="fit-ok block text-xs font-semibold uppercase tracking-widest">Dieta de hoje concluída</span>
+                  <span className="block text-sm text-muted-foreground">{refeicoes.length} de {refeicoes.length} refeições feitas</span>
+                </span>
+              </FitnessCard>
+            </Link>
+          )}
+        </section>
+      )}
 
       {/* 2. Metas do dia */}
       <section aria-label="Metas do dia" className="fit-rise grid grid-cols-2 gap-3 mb-4">

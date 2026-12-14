@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ClipboardList, Clock, Pencil, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { FitnessCard } from '@/components/fitness/FitnessCard';
 import { FitnessPopup } from '@/components/fitness/FitnessPopup';
-import { FoodPicker } from '@/components/fitness/FoodPicker';
-import { DietItem, DietMeal, buildDietLogRows, hhmm, isMealDone, sortMeals, sumMacros } from '@/lib/fitness/diet';
+import { FoodPicker, PickedFood } from '@/components/fitness/FoodPicker';
+import { fetchDietMeals, setDietMealDone } from '@/hooks/useFitnessDiet';
+import { DietItem, DietMeal, isMealDone, sumMacros } from '@/lib/fitness/diet';
 
 const SUGESTOES = ['Café da manhã', 'Lanche da manhã', 'Almoço', 'Lanche da tarde', 'Pré-treino', 'Jantar', 'Ceia'];
 const inputCls =
@@ -24,21 +25,13 @@ export function DietPlanCard({ todayLogs, today, onChanged }: {
   const [busy, setBusy] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
+  const pending = useRef<PickedFood | null>(null);
 
   const load = useCallback(async () => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { setLoading(false); return; }
-    const { data, error } = await supabase
-      .from('fitness_diet_meals')
-      .select('id, nome, horario, fitness_diet_items(alimento, quantidade_g, calorias, proteinas, carboidratos, gorduras, fibras, created_at)')
-      .eq('user_id', user.id);
-    if (error) toast.error('Não foi possível carregar sua dieta');
-    setMeals(sortMeals((data || []).map((m: any) => ({
-      id: m.id,
-      nome: m.nome,
-      horario: hhmm(m.horario),
-      items: [...(m.fitness_diet_items || [])].sort((a: any, b: any) => String(a.created_at).localeCompare(String(b.created_at))),
-    }))));
+    try { setMeals(await fetchDietMeals(user.id)); }
+    catch { toast.error('Não foi possível carregar sua dieta'); }
     setLoading(false);
   }, []);
 
@@ -52,15 +45,9 @@ export function DietPlanCard({ todayLogs, today, onChanged }: {
     if (!user) return toast.error('Sessão expirada');
     setBusy(meal.id);
     try {
-      if (isMealDone(meal.id, todayLogs)) {
-        const { error } = await supabase.from('fitness_meal_logs').delete()
-          .eq('user_id', user.id).eq('log_date', today).eq('diet_meal_id', meal.id);
-        if (error) throw error;
-      } else {
-        const { error } = await supabase.from('fitness_meal_logs').insert(buildDietLogRows(meal, user.id, today));
-        if (error) throw error;
-        toast.success(`${meal.nome} realizada`);
-      }
+      const done = !isMealDone(meal.id, todayLogs);
+      await setDietMealDone(meal, user.id, today, done);
+      if (done) toast.success(`${meal.nome} realizada`);
       onChanged();
     } catch (e: any) {
       toast.error(e.message || 'Erro ao salvar');
@@ -74,7 +61,9 @@ export function DietPlanCard({ todayLogs, today, onChanged }: {
     const nome = draft.nome.trim();
     if (!nome) return toast.error('Dê um nome para a refeição');
     if (!/^\d{2}:\d{2}$/.test(draft.horario)) return toast.error('Informe o horário');
-    if (draft.items.length === 0) return toast.error('Adicione pelo menos um alimento');
+    // alimento escolhido na busca mas ainda não incluído entra junto ao salvar
+    const items = pending.current ? [...draft.items, pending.current] : draft.items;
+    if (items.length === 0) return toast.error('Adicione pelo menos um alimento');
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return toast.error('Sessão expirada');
     setSaving(true);
@@ -92,12 +81,18 @@ export function DietPlanCard({ todayLogs, today, onChanged }: {
         mealId = data.id;
       }
       const { error: itErr } = await supabase.from('fitness_diet_items').insert(
-        draft.items.map(it => ({
+        items.map(it => ({
           meal_id: mealId as string, user_id: user.id, alimento: it.alimento, quantidade_g: it.quantidade_g,
           calorias: it.calorias, proteinas: it.proteinas, carboidratos: it.carboidratos, gorduras: it.gorduras, fibras: it.fibras,
         })),
       );
       if (itErr) throw itErr;
+      // refeição já marcada hoje: atualiza o que foi lançado no dia
+      if (draft.id && isMealDone(draft.id, todayLogs)) {
+        await setDietMealDone({ id: draft.id, nome, horario: draft.horario, items }, user.id, today, true);
+        onChanged();
+      }
+      pending.current = null;
       toast.success('Dieta salva');
       setDraft(null);
       load();
@@ -178,7 +173,7 @@ export function DietPlanCard({ todayLogs, today, onChanged }: {
         )}
       </FitnessCard>
 
-      <FitnessPopup open={!!draft} onOpenChange={o => { if (!o) setDraft(null); }} title={draft?.id ? 'Editar refeição da dieta' : 'Nova refeição da dieta'}>
+      <FitnessPopup open={!!draft} onOpenChange={o => { if (!o) { setDraft(null); pending.current = null; } }} title={draft?.id ? 'Editar refeição da dieta' : 'Nova refeição da dieta'}>
         {draft && (
           <div className="space-y-3">
             <div className="grid grid-cols-[1fr_auto] gap-2">
@@ -225,7 +220,7 @@ export function DietPlanCard({ todayLogs, today, onChanged }: {
               )}
             </div>
 
-            <FoodPicker addLabel="Incluir na refeição"
+            <FoodPicker addLabel="Incluir na refeição" onPendingChange={it => { pending.current = it; }}
               onAdd={item => { setDraft(d => (d ? { ...d, items: [...d.items, item] } : d)); return true; }} />
 
             <div className="flex gap-2 pt-1">
@@ -236,7 +231,7 @@ export function DietPlanCard({ todayLogs, today, onChanged }: {
                 </button>
               )}
               <button type="button" onClick={salvar} disabled={saving}
-                className="flex-1 rounded-xl py-3 text-sm font-bold text-white bg-gradient-to-r from-cyan-500 to-fuchsia-500 disabled:opacity-60">
+                className="fit-cta fit-press flex-1 rounded-xl py-3 text-sm font-bold disabled:opacity-60">
                 {saving ? 'Salvando...' : 'Salvar refeição'}
               </button>
             </div>

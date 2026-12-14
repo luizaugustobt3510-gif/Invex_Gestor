@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { FOODS, Food, Macros, calcMacros } from '@/lib/fitness/foods';
@@ -14,10 +14,12 @@ const inputCls =
 const num = (v: string) => parseFloat((v || '').replace(',', '.'));
 
 /** Busca um alimento da lista (ou cadastra outro com valores por 100 g) e informa a quantidade. */
-export function FoodPicker({ onAdd, saving, addLabel }: {
+export function FoodPicker({ onAdd, saving, addLabel, onPendingChange }: {
   onAdd: (item: PickedFood) => Promise<boolean> | boolean;
   saving?: boolean;
   addLabel: string;
+  /** Alimento escolhido mas ainda não incluído (para quem salva sem tocar em incluir). */
+  onPendingChange?: (item: PickedFood | null) => void;
 }) {
   const [busca, setBusca] = useState('');
   const [foodSel, setFoodSel] = useState<Food | null>(null);
@@ -37,6 +39,13 @@ export function FoodPicker({ onAdd, saving, addLabel }: {
     if (!Number.isFinite(g) || g <= 0) return null;
     return calcMacros(foodSel, g);
   }, [foodSel, qtd]);
+
+  const pendingCb = useRef(onPendingChange);
+  pendingCb.current = onPendingChange;
+  useEffect(() => {
+    const g = num(qtd);
+    pendingCb.current?.(foodSel && preview && g <= 5000 ? { alimento: foodSel.nome, quantidade_g: g, ...preview } : null);
+  }, [foodSel, preview, qtd]);
 
   const usarCustom = () => {
     const nome = c.nome.trim();
@@ -86,7 +95,7 @@ export function FoodPicker({ onAdd, saving, addLabel }: {
           </div>
         )}
         <button type="button" onClick={add} disabled={saving}
-          className="w-full mt-3 rounded-xl py-3 text-sm font-bold text-white bg-gradient-to-r from-cyan-500 to-fuchsia-500 disabled:opacity-60">
+          className="w-full mt-3 rounded-xl py-3 text-sm font-bold fit-cta fit-press disabled:opacity-60">
           {saving ? 'Salvando...' : addLabel}
         </button>
       </div>
@@ -118,7 +127,7 @@ export function FoodPicker({ onAdd, saving, addLabel }: {
         </div>
         <div className="flex gap-2 pt-1">
           <button type="button" onClick={() => setCustom(false)} className="flex-1 rounded-xl py-2.5 text-sm font-semibold border border-slate-700/60 text-slate-300">Voltar</button>
-          <button type="button" onClick={usarCustom} className="flex-1 rounded-xl py-2.5 text-sm font-bold text-white bg-gradient-to-r from-cyan-500 to-fuchsia-500">Continuar</button>
+          <button type="button" onClick={usarCustom} className="flex-1 rounded-xl py-2.5 text-sm font-bold fit-cta fit-press">Continuar</button>
         </div>
       </div>
     );
