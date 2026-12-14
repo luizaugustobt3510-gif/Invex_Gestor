@@ -8,28 +8,41 @@ import { Sparkles, ArrowRight } from 'lucide-react';
 
 const FitnessOnboarding = () => {
   const navigate = useNavigate();
-  const { profile, update, loading } = useFitnessProfile();
+  const { profile, update, loading, reload } = useFitnessProfile();
   const [step, setStep] = useState(0);
   const [avatarId, setAvatarId] = useState('mei');
   const [mascoteNome, setMascoteNome] = useState('Jax');
+  const [saving, setSaving] = useState(false);
 
   if (loading || !profile) {
     return (
-      <div className="min-h-[100dvh] flex items-center justify-center text-white" style={{ background: '#06070d' }}>
-        Carregando...
+      <div className="fitness-theme min-h-[100dvh] flex flex-col items-center justify-center gap-4 px-6 text-center text-white" style={{ background: '#06070d' }}>
+        {loading ? 'Carregando...' : (
+          <>
+            <p>Não foi possível preparar seu perfil.</p>
+            <button onClick={reload} className="fit-cta fit-press h-12 px-6 rounded-xl font-bold">Tentar de novo</button>
+          </>
+        )}
       </div>
     );
   }
 
   const finalizar = async () => {
-    await update({ avatar_id: avatarId, mascote_nome: mascoteNome, onboarding_completo: true });
+    if (saving) return;
+    setSaving(true);
+    const { error } = await update({ avatar_id: avatarId, mascote_nome: mascoteNome.trim(), onboarding_completo: true });
+    setSaving(false);
+    if (error) {
+      toast.error('Não foi possível salvar. Tente de novo.');
+      return;
+    }
     toast.success(`Bem-vindo, ${profile.nome}!`);
-    navigate('/fitness');
+    navigate('/fitness', { replace: true });
   };
 
   return (
     <div
-      className="min-h-[100dvh] flex items-center justify-center px-4 text-white"
+      className="fitness-theme min-h-[100dvh] flex items-center justify-center px-4 py-8 text-white"
       style={{
         background:
           'radial-gradient(ellipse at top, rgba(34,211,238,0.15), transparent 60%), radial-gradient(ellipse at bottom, rgba(232,121,249,0.12), transparent 60%), #06070d',
@@ -58,8 +71,7 @@ const FitnessOnboarding = () => {
             </div>
             <button
               onClick={() => setStep(1)}
-              className="w-full h-12 rounded-xl font-bold text-slate-900 flex items-center justify-center gap-2"
-              style={{ background: 'var(--fit-cta)' }}
+              className="fit-cta fit-press sticky bottom-4 w-full h-14 rounded-xl font-bold flex items-center justify-center gap-2"
             >
               Próximo <ArrowRight className="w-4 h-4" />
             </button>
@@ -78,11 +90,10 @@ const FitnessOnboarding = () => {
             />
             <button
               onClick={finalizar}
-              disabled={!mascoteNome.trim()}
-              className="w-full h-12 rounded-xl font-bold text-slate-900 flex items-center justify-center gap-2 disabled:opacity-50"
-              style={{ background: 'var(--fit-cta)' }}
+              disabled={!mascoteNome.trim() || saving}
+              className="fit-cta fit-press w-full h-14 rounded-xl font-bold flex items-center justify-center gap-2 disabled:opacity-50"
             >
-              Começar minha jornada <ArrowRight className="w-4 h-4" />
+              {saving ? 'Salvando...' : <>Começar minha jornada <ArrowRight className="w-4 h-4" /></>}
             </button>
           </div>
         )}

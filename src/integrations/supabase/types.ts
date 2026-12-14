@@ -2203,7 +2203,7 @@ export type Database = {
       fitness_daily_logs: {
         Row: {
           agua_ml: number | null
-          company_id: string
+          company_id: string | null
           created_at: string
           data: string
           humor: string | null
@@ -2217,7 +2217,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           agua_ml?: number | null
-          company_id: string
+          company_id?: string | null
           created_at?: string
           data?: string
           humor?: string | null
@@ -2230,7 +2230,7 @@ export type Database = {
         }
         Update: {
           agua_ml?: number | null
-          company_id?: string
+          company_id?: string | null
           created_at?: string
           data?: string
           humor?: string | null
@@ -2531,7 +2531,7 @@ export type Database = {
           agua_meta_ml: number | null
           altura: number | null
           avatar_id: string
-          company_id: string
+          company_id: string | null
           created_at: string
           foto_url: string | null
           humor: string | null
@@ -2558,7 +2558,7 @@ export type Database = {
           agua_meta_ml?: number | null
           altura?: number | null
           avatar_id?: string
-          company_id: string
+          company_id?: string | null
           created_at?: string
           foto_url?: string | null
           humor?: string | null
@@ -2584,7 +2584,7 @@ export type Database = {
           agua_meta_ml?: number | null
           altura?: number | null
           avatar_id?: string
-          company_id?: string
+          company_id?: string | null
           created_at?: string
           foto_url?: string | null
           humor?: string | null

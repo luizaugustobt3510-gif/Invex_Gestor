@@ -5,7 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 export interface FitnessDailyLog {
   id: string;
   user_id: string;
-  company_id: string;
+  company_id: string | null;
   data: string;
   sono_horas: number | null;
   humor: string | null;
@@ -52,12 +52,12 @@ export function useFitnessDailyLog(range?: { from: string; to: string }) {
   useEffect(() => { load(); }, [load]);
 
   const upsertToday = useCallback(async (patch: Partial<FitnessDailyLog>) => {
-    if (!user?.companyId) return;
+    if (!user) return;
     const { data: { user: au } } = await supabase.auth.getUser();
     if (!au) return;
     const payload: any = {
       user_id: au.id,
-      company_id: user.companyId,
+      company_id: user.companyId ?? null,
       data: today(),
       ...patch,
     };

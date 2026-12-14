@@ -5,7 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 export interface FitnessProfile {
   id: string;
   user_id: string;
-  company_id: string;
+  company_id: string | null;
   nome: string;
   foto_url: string | null;
   avatar_id: string;
@@ -55,18 +55,23 @@ export function useFitnessProfile() {
 
     if (data) {
       setProfile(data as FitnessProfile);
-    } else if (user.companyId) {
-      // auto-create on first access
+    } else {
+      // auto-create on first access (contas pessoais não têm empresa)
       const { data: created } = await supabase
         .from('fitness_profiles')
         .insert({
           user_id: au.id,
-          company_id: user.companyId,
+          company_id: user.companyId ?? null,
           nome: user.nome,
         })
         .select()
         .single();
       if (created) setProfile(created as FitnessProfile);
+      else {
+        // outra parte da tela pode ter criado o perfil ao mesmo tempo
+        const { data: again } = await supabase.from('fitness_profiles').select('*').eq('user_id', au.id).maybeSingle();
+        if (again) setProfile(again as FitnessProfile);
+      }
     }
     setLoading(false);
   }, [user]);
@@ -74,7 +79,7 @@ export function useFitnessProfile() {
   useEffect(() => { load(); }, [load]);
 
   const update = useCallback(async (patch: Partial<FitnessProfile>) => {
-    if (!profile) return;
+    if (!profile) return { data: null, error: new Error('Perfil não carregado') };
     const { data, error } = await supabase
       .from('fitness_profiles')
       .update(patch)
