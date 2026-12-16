@@ -2,8 +2,9 @@ import { createContext, useContext, useState, useEffect, useCallback, useRef, Re
 import { supabase } from '@/integrations/supabase/client';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
 import { inactivityTimeoutFor } from '@/lib/sessionInactivity';
+import { authSessionId, personalAppLoginPath, verifyPersonalSession } from '@/lib/personalSession';
 import { toast } from 'sonner';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const USERNAME_DOMAIN = 'usuarios.invexgestor.local';
@@ -108,7 +109,12 @@ async function companyAllowsOAuthLogin(profile: { hasGestorRole?: boolean }): Pr
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const [user, setUser] = useState<User | null>(null);
+  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [verifiedSessionId, setVerifiedSessionId] = useState<string | null>(null);
+  const [sessionCheckError, setSessionCheckError] = useState(false);
+  const [sessionRetry, setSessionRetry] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [, setAfkBlocked] = useState(false);
   const inactivityTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -117,6 +123,45 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     await supabase.auth.signOut();
     setUser(null);
   }, []);
+
+  const personalLoginPath = personalAppLoginPath(pathname);
+  useEffect(() => {
+    if (!user || !sessionId || !personalLoginPath) return;
+    let cancelled = false;
+    let running = false;
+    const check = async (claim = false) => {
+      if (running) return;
+      running = true;
+      const status = await verifyPersonalSession(claim, name => supabase.rpc(name));
+      running = false;
+      if (cancelled) return;
+      if (status === 'replaced') {
+        cancelled = true;
+        setUser(null);
+        setVerifiedSessionId(null);
+        await supabase.auth.signOut({ scope: 'local' });
+        toast.info('Sua conta entrou em outro aparelho. Entre novamente para usar neste.');
+        navigate(personalLoginPath, { replace: true });
+      } else if (status === 'active') {
+        setVerifiedSessionId(sessionId);
+        setSessionCheckError(false);
+      } else if (claim) {
+        setSessionCheckError(true);
+      }
+    };
+    setSessionCheckError(false);
+    void check(true);
+    const interval = setInterval(() => { if (!document.hidden) void check(); }, 15_000);
+    const onFocus = () => { void check(); };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onFocus);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onFocus);
+    };
+  }, [user?.email, sessionId, personalLoginPath, navigate, sessionRetry]);
 
   // Apps pessoais mantêm a sessão; o Gestor conserva sua política de inatividade.
   useEffect(() => {
@@ -145,6 +190,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+      setSessionId(session ? authSessionId(session.access_token) : null);
       if (session?.user) {
         setTimeout(async () => {
           const profile = await loadUserProfile(session.user);
@@ -159,6 +205,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     });
 
     supabase.auth.getSession().then(async ({ data: { session } }) => {
+      setSessionId(session ? authSessionId(session.access_token) : null);
       if (session?.user) {
         const profile = await loadUserProfile(session.user);
         setUser(profile);
@@ -241,7 +288,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   return (
     <AuthContext.Provider value={{ user, login, logout, isLoading, hasPermission, setAfkBlocked }}>
-      {children}
+      {personalLoginPath && (isLoading || (user && (!sessionId || verifiedSessionId !== sessionId))) ? (
+        <div className="min-h-[100dvh] flex flex-col items-center justify-center gap-4 p-6">
+          <p>{sessionCheckError ? 'Não foi possível verificar seu acesso. Confira sua conexão.' : 'Verificando seu acesso...'}</p>
+          {sessionCheckError && <button className="font-semibold underline" onClick={() => setSessionRetry(value => value + 1)}>Tentar novamente</button>}
+        </div>
+      ) : children}
     </AuthContext.Provider>
   );
 };

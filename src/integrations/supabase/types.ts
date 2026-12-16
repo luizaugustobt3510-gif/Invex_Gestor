@@ -4343,6 +4343,33 @@ export type Database = {
         }
         Relationships: []
       }
+      personal_active_sessions: {
+        Row: {
+          session_created_at: string
+          session_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          session_created_at: string
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          session_created_at?: string
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "personal_active_sessions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       personal_app_usage: {
         Row: {
           app: string
@@ -6997,8 +7024,16 @@ export type Database = {
         Args: { _company_id: string; _module_key: string; _user_id: string }
         Returns: boolean
       }
+      personal_claim_session: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       personal_email_status: { Args: Record<PropertyKey, never>; Returns: Json }
       personal_is_viewer_of: { Args: { _owner: string }; Returns: boolean }
+      personal_session_is_active: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       personal_touch_app: { Args: { _app: string }; Returns: undefined }
       personal_tx_bucket: {
         Args: { _desc: string; _sub: string; _type: string }

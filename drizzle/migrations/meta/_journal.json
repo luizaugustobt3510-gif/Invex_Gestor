@@ -309,6 +309,20 @@
       "when": 1797268263570,
       "tag": "0043_fitness_personal_accounts_without_company",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797421611686,
+      "tag": "0044_personal_single_active_session",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797421920408,
+      "tag": "0045_personal_session_table_grants",
+      "breakpoints": true
     }
   ]
 }

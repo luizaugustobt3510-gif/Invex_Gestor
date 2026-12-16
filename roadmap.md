@@ -93,3 +93,7 @@
 - [x] Painel de chamados em tempo real (aceitar, recusar, pendente retorno, arquivar)
 - [x] PMOC: escanear, preencher, assinar individual ou em lote
 - [ ] Foto no chamado aberto pelo link (não incluída nesta primeira versão)
+
+## Login dos apps pessoais
+- [x] Apenas uma sessão ativa entre Fitness, Rotina e Finanças, preservando o Gestor
+- [x] Verificar novo login, sessão antiga, recarga e troca de app com dois navegadores e respostas simuladas
