@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
 import { inactivityTimeoutFor } from '@/lib/sessionInactivity';
 import { toast } from 'sonner';
+import { useLocation } from 'react-router-dom';
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const USERNAME_DOMAIN = 'usuarios.invexgestor.local';
@@ -106,6 +107,7 @@ async function companyAllowsOAuthLogin(profile: { hasGestorRole?: boolean }): Pr
 }
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
+  const { pathname } = useLocation();
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [, setAfkBlocked] = useState(false);
@@ -116,9 +118,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setUser(null);
   }, []);
 
-  // Invex Fitness fica isento; os demais usuários saem após duas horas.
+  // Apps pessoais mantêm a sessão; o Gestor conserva sua política de inatividade.
   useEffect(() => {
-    const timeout = user ? inactivityTimeoutFor(user) : null;
+    const timeout = user ? inactivityTimeoutFor(user, pathname) : null;
     if (timeout === null) {
       if (inactivityTimer.current) clearTimeout(inactivityTimer.current);
       return;
@@ -139,7 +141,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (inactivityTimer.current) clearTimeout(inactivityTimer.current);
       events.forEach(e => window.removeEventListener(e, resetTimer));
     };
-  }, [user, performLogout]);
+  }, [user, pathname, performLogout]);
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
