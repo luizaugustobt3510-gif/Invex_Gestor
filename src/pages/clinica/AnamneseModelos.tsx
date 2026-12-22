@@ -11,7 +11,8 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Trash2, Pencil, ArrowUp, ArrowDown, ClipboardList, GitBranch, Copy } from 'lucide-react';
+import { Plus, Trash2, Pencil, ArrowUp, ArrowDown, ClipboardList, GitBranch, Copy, Download } from 'lucide-react';
+import { downloadAnamneseTemplatePdf } from '@/lib/anamneseTemplatePdf';
 import { useAnatomicalCategories } from '@/hooks/useAnatomicalCategories';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -279,7 +280,12 @@ export default function AnamneseModelos() {
                           {(t.questions || []).length} pergunta(s)
                         </div>
                       </div>
-                      <div className="flex gap-2">
+                      <div className="flex flex-wrap gap-2">
+                        <Button size="sm" variant="outline" className="gap-1" onClick={() => {
+                          downloadAnamneseTemplatePdf(t).catch(() => toast.error('Não foi possível baixar o PDF. Tente novamente.'));
+                        }}>
+                          <Download className="w-3.5 h-3.5" /> Baixar PDF
+                        </Button>
                         <Button size="sm" variant="outline" onClick={() => duplicate(t)} title="Duplicar modelo" className="gap-1">
                           <Copy className="w-3.5 h-3.5" /> Duplicar
                         </Button>
